@@ -5,7 +5,9 @@
 // "allow-scripts allow-same-origin" (no allow-downloads, no allow-popups), so a download link or
 // a link to a new tab does nothing there. Inside Cirro, files are named by their path in the
 // dataset so people can find them in the dataset's Files list, and images open in the page.
-import { useEffect, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@salk-airc/ui/dialog';
+import { cn } from 'cn';
 
 // `?in-cirro` on a local URL shows the Cirro behavior for testing.
 export const inCirro = /(^|\.)cirro\.bio$/.test(location.hostname)
@@ -16,6 +18,8 @@ export function datasetPath(href: string): string {
   return `data/${href.replace(/^\.?\//, '')}`;
 }
 
+const pathClass = 'font-mono text-xs font-normal text-muted-foreground select-all break-all';
+
 /**
  * A download link outside Cirro; inside Cirro, the label and the file's path in the dataset.
  * `inline` (a file named in a sentence) shows only the path inside Cirro.
@@ -23,14 +27,21 @@ export function datasetPath(href: string): string {
 export function FileLink({ href, className, inline, children }: {
   href: string; className?: string; inline?: boolean; children: ReactNode;
 }) {
-  if (!inCirro) return <a className={className} href={href} download>{children}</a>;
+  if (!inCirro) {
+    return (
+      <a href={href} download
+        className={cn('icon-text inline-flex gap-1.5 font-medium text-primary underline-offset-4 hover:underline', className)}>
+        {children}
+      </a>
+    );
+  }
   const path = datasetPath(href);
   const title = `Download it from Files on the dataset page: ${path}`;
-  if (inline) return <code className="file-path" title={title}>{path}</code>;
+  if (inline) return <code className={pathClass} title={title}>{path}</code>;
   return (
-    <span className={['file-ref', className].filter(Boolean).join(' ')} title={title}>
+    <span title={title} className={cn('icon-text inline-flex gap-x-2 gap-y-0.5 font-medium [&_svg]:text-muted-foreground', className)}>
       {children}
-      <code className="file-path">{path}</code>
+      <code className={pathClass}>{path}</code>
     </span>
   );
 }
@@ -39,8 +50,9 @@ export function FileLink({ href, className, inline, children }: {
 export function FilesNote() {
   if (!inCirro) return null;
   return (
-    <p className="files-note">
-      To download a file, find it under <strong>Files</strong> on this dataset&rsquo;s page (search for its name).
+    <p className="mb-3 text-sm text-muted-foreground">
+      To download a file, find it under <strong className="font-medium text-foreground">Files</strong> on this
+      dataset&rsquo;s page (search for its name).
     </p>
   );
 }
@@ -54,18 +66,19 @@ export function saveImage(src: string, filename: string, show: (image: { src: st
   link.click();
 }
 
-/** An image shown over the page, closed with Escape, the close button or a click outside it. */
+/** An image over the page (salk-ui Dialog), closed with Escape, the close button or a click outside. */
 export function ImageDialog({ src, name, hint, onClose }: { src: string; name: string; hint?: ReactNode; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { dialog.current?.showModal(); }, []);
   return (
-    <dialog ref={dialog} className="image-dialog" aria-label={name} onClose={onClose}
-      onClick={(event) => { if (event.target === dialog.current) dialog.current?.close(); }}>
-      <div className="image-dialog-head">
-        <span>{hint ?? <>Right-click the image and choose <strong>Save Image As</strong>.</>}</span>
-        <button type="button" onClick={() => dialog.current?.close()}>Close</button>
-      </div>
-      <img src={src} alt={name} />
-    </dialog>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="max-w-[min(92vw,1200px)] sm:max-w-[min(92vw,1200px)]">
+        <DialogHeader>
+          <DialogTitle className="break-all pr-8">{name}</DialogTitle>
+          <DialogDescription>
+            {hint ?? <>Right-click the image and choose <strong className="font-medium">Save Image As</strong>.</>}
+          </DialogDescription>
+        </DialogHeader>
+        <img src={src} alt={name} className="mx-auto block max-h-[75vh] max-w-full rounded-md" />
+      </DialogContent>
+    </Dialog>
   );
 }

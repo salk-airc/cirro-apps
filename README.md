@@ -41,10 +41,25 @@ directive; newer Nextflow accepts it. Inline the expression instead.
 
 ## Viewers
 
-A pipeline's viewer is a static site written to the dataset as `data/index.html`; Cirro opens it with
-**Visualize → Web Viewer**. That page runs in an iframe sandboxed without `allow-downloads` or
-`allow-popups`, so download links and links that open a new tab do nothing there. Each viewer has a
-copy of `src/cirro.tsx` (keep the copies the same): `FileLink` is a normal download link outside Cirro
-and, inside it, names the file's path in the dataset so people can get it from the dataset's **Files**
-list; `saveImage` and `ImageDialog` show an image in the page to right-click and save. Add `?in-cirro`
-to a local viewer URL to see the Cirro behavior.
+A pipeline's viewer is a static React site (`pipelines/<name>/viewer`) written to the dataset as
+`data/index.html`; Cirro opens it with **Visualize → Web Viewer**. The built `dist/` is committed.
+
+**Look:** every viewer uses [salk-ui](https://github.com/salk-airc/salk-ui) (`@salk-airc/ui`, the
+salk.sh sites' Tailwind theme and components) and the shared `salk-theme` light/dark cookie. Two files
+are copied into every viewer and must stay identical: `src/viewer-ui.tsx` (page, header with the theme
+button, stat row, status line) and `src/cirro.tsx` (below). Only charts and other custom pictures get
+their own CSS.
+
+**Building** needs read access to GitHub Packages, once: `gh auth refresh -s read:packages`, then
+
+```bash
+cd pipelines/<name>/viewer
+NODE_AUTH_TOKEN=$(gh auth token) npm ci
+npm run build
+```
+
+**Inside Cirro** the page runs in an iframe sandboxed without `allow-downloads` or `allow-popups`, so
+download links and links that open a new tab do nothing. `cirro.tsx` handles that: `FileLink` is a
+normal download link outside Cirro and, inside it, names the file's path in the dataset so people can
+get it from the dataset's **Files** list; `saveImage` and `ImageDialog` show an image in the page to
+right-click and save. Add `?in-cirro` to a local viewer URL to see the Cirro behavior.

@@ -28,7 +28,7 @@ export function LossChart({ points, bestEpoch }: { points: Point[]; bestEpoch: n
   }, []);
 
   const values = points.flatMap((p) => [p.train, p.val]).filter((v): v is number => v !== null && v > 0);
-  if (points.length === 0 || values.length === 0) return <p className="muted">No training log was written.</p>;
+  if (points.length === 0 || values.length === 0) return <p className="text-sm text-muted-foreground">No training log was written.</p>;
   const lo = Math.log10(Math.min(...values));
   const hi = Math.log10(Math.max(...values));
   const yMin = Math.floor(lo), yMax = Math.max(Math.ceil(hi), yMin + 1);
@@ -70,14 +70,14 @@ export function LossChart({ points, bestEpoch }: { points: Point[]; bestEpoch: n
         <p className="readout" aria-live="polite">
           {hover
             ? <>Epoch <strong>{hover.epoch}</strong> · training {hover.train === null ? '—' : fmt(hover.train)} · validation {hover.val === null ? '—' : fmt(hover.val)}</>
-            : <span className="muted">Point at the chart for values</span>}
+            : <span className="text-muted-foreground">Point at the chart for values</span>}
         </p>
       </div>
       <svg width={width} height={H} role="img" onPointerMove={onMove} onPointerLeave={() => setHover(undefined)}
         aria-label={`Loss by epoch, log scale, epochs ${eMin} to ${eMax}`}>
         {decades.map((d) => (
           <g key={d}>
-            <line className="grid" x1={PAD.left} x2={PAD.left + plotW} y1={y(10 ** d)} y2={y(10 ** d)} />
+            <line className="chart-grid" x1={PAD.left} x2={PAD.left + plotW} y1={y(10 ** d)} y2={y(10 ** d)} />
             <text className="tick" x={PAD.left - 8} y={y(10 ** d)} dy="0.32em" textAnchor="end">{fmt(10 ** d)}</text>
           </g>
         ))}

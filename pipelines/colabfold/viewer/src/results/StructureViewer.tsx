@@ -1,16 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ImageDownIcon, MoonIcon, SunIcon } from 'lucide-react';
 import type { AtomSpec, GLViewer } from '3dmol';
+import { Button } from '@salk-airc/ui/button';
 import { getStructure } from '../api';
 import { ImageDialog, saveImage as savePng } from '../cirro';
+import { Legend } from './Legend';
 import { StructureControls, viewActionForKey, type ViewAction } from './StructureControls';
 import { paeResidueMarkers, type PaePoint } from './paeSelection';
 
+// AlphaFold DB pLDDT palette (the same colors are --plddt-* in styles.css).
+const PLDDT = { veryHigh: '#0053d6', high: '#65cbf3', low: '#ffdb13', veryLow: '#ff7d45' };
+
 function confidenceColor(value: number): string {
-  if (value >= 90) return '#0053d6';
-  if (value >= 70) return '#65cbf3';
-  if (value >= 50) return '#ffdb13';
-  return '#ff7d45';
+  if (value >= 90) return PLDDT.veryHigh;
+  if (value >= 70) return PLDDT.high;
+  if (value >= 50) return PLDDT.low;
+  return PLDDT.veryLow;
 }
 
 function backgroundColor(element: HTMLElement): string {
@@ -61,7 +66,7 @@ export function StructureViewer({ jobId, rank, residueCount, selection }: {
     const observer = new MutationObserver(updateBackground);
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-theme'],
+      attributeFilter: ['class'], // salk-ui's .dark / .light on <html>
     });
     return () => observer.disconnect();
   }, []);
@@ -169,68 +174,67 @@ export function StructureViewer({ jobId, rank, residueCount, selection }: {
     active.render();
   };
 
+  const busy = loading || Boolean(error);
   return (
-    <section className="structure-panel" aria-labelledby="structure-heading">
+    <section className="min-w-0" aria-labelledby="structure-heading">
       {shown && <ImageDialog {...shown} onClose={() => setShown(undefined)} />}
-      <div className="panel-heading">
+      <div className="mb-3 flex min-h-14 items-start justify-between gap-4">
         <div>
-          <h2 id="structure-heading">Structure</h2>
-          <p>Blue is higher pLDDT; orange is lower.</p>
+          <h2 id="structure-heading" className="text-base font-semibold">Structure</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">Blue is higher pLDDT; orange is lower.</p>
         </div>
-        <div className="panel-actions">
-          <button className="quiet-button icon-button" type="button"
+        <div className="flex gap-1">
+          <Button variant="ghost" size="icon-sm"
             onClick={() => setBackdrop(backdrop === 'white' ? 'dark' : 'white')}
             aria-label={`Background: ${backdrop === 'white' ? 'white' : 'dark'}. Switch to ${backdrop === 'white' ? 'dark' : 'white'}.`}
             title={backdrop === 'white' ? 'White background. Click for dark.' : 'Dark background. Click for white.'}>
             {backdrop === 'white' ? <SunIcon aria-hidden="true" /> : <MoonIcon aria-hidden="true" />}
-          </button>
-          <button className="quiet-button icon-button" type="button" disabled={loading || Boolean(error)} onClick={saveImage}
+          </Button>
+          <Button variant="ghost" size="icon-sm" disabled={busy} onClick={saveImage}
             aria-label="Save structure as PNG" title="Save PNG">
             <ImageDownIcon aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </div>
       <div className="structure-stage" data-backdrop={backdrop}>
-      <div
-        ref={container}
-        data-backdrop={backdrop}
-        className="structure-canvas"
-        role="group"
-        tabIndex={loading || error ? -1 : 0}
-        aria-label={`Rank ${rank} protein structure colored by pLDDT`}
-        aria-describedby="structure-keyboard-help"
-        onKeyDown={(event) => {
-          const action = viewActionForKey(event.key);
-          if (action) { event.preventDefault(); changeView(action); }
-        }}
-      />
-      <StructureControls disabled={loading || Boolean(error)} onAction={changeView} onSpin={spinView} />
+        <div
+          ref={container}
+          data-backdrop={backdrop}
+          className="structure-canvas rounded-lg border outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          role="group"
+          tabIndex={busy ? -1 : 0}
+          aria-label={`Rank ${rank} protein structure colored by pLDDT`}
+          aria-describedby="structure-keyboard-help"
+          onKeyDown={(event) => {
+            const action = viewActionForKey(event.key);
+            if (action) { event.preventDefault(); changeView(action); }
+          }}
+        />
+        <StructureControls disabled={busy} onAction={changeView} onSpin={spinView} />
       </div>
-      <p id="structure-keyboard-help" className="viewer-keyboard-help">Drag the structure or the joystick to rotate; tap the joystick to reset. Arrow keys rotate, + and − zoom, Home resets.</p>
-      <div className="plddt-legend" aria-label="pLDDT color key">
-        <span><i className="very-high" />90–100</span>
-        <span><i className="high" />70–89</span>
-        <span><i className="low" />50–69</span>
-        <span><i className="very-low" />Below 50</span>
-      </div>
+      <p id="structure-keyboard-help" className="mt-2 text-xs text-muted-foreground">Drag the structure or the joystick to rotate; tap the joystick to reset. Arrow keys rotate, + and − zoom, Home resets.</p>
+      <Legend label="pLDDT color key" items={[
+        { key: 'very-high', color: 'var(--plddt-very-high)', label: '90–100' },
+        { key: 'high', color: 'var(--plddt-high)', label: '70–89' },
+        { key: 'low', color: 'var(--plddt-low)', label: '50–69' },
+        { key: 'very-low', color: 'var(--plddt-very-low)', label: 'Below 50' },
+      ]} />
       {selection && markers.length > 0 && (
-        <div className="structure-selection" aria-live="polite">
-          <div className="plddt-legend">
-            {markers.map((marker) => <span key={marker.role}>
-              <i style={{ background: marker.color }} />{marker.role} {marker.label}
-            </span>)}
-          </div>
-          <p>{markers.length === 1
+        <div className="mt-3 text-xs text-muted-foreground" aria-live="polite">
+          <Legend className="mt-0" items={markers.map((marker) => ({
+            key: marker.role, color: marker.color, label: `${marker.role} ${marker.label}`,
+          }))} />
+          <p className="mt-1.5">{markers.length === 1
             ? `Both axes select the same residue. The diagonal does not assess placement between different residues.`
             : `Expected error at ${markers[1]!.label} when aligned on ${markers[0]!.label}: ${selection.value.toFixed(1)} Å.`}</p>
-          <p>Markers locate the selected residues; ribbon colors still show pLDDT.</p>
+          <p className="mt-1.5">Markers locate the selected residues; ribbon colors still show pLDDT.</p>
         </div>
       )}
       {selection && !loading && !error && markers.length === 0 && (
-        <p className="jobs-error" role="alert">The selected PAE residues could not be matched to this structure.</p>
+        <p className="mt-3 text-sm text-destructive" role="alert">The selected PAE residues could not be matched to this structure.</p>
       )}
-      {loading && <p className="viewer-status" role="status">Loading structure…</p>}
-      {error && <p className="jobs-error" role="alert">{error}</p>}
+      {loading && <p className="mt-3 text-sm text-muted-foreground" role="status">Loading structure…</p>}
+      {error && <p className="mt-3 text-sm text-destructive" role="alert">{error}</p>}
     </section>
   );
 }
