@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DownloadIcon, MoonIcon, SunIcon } from 'lucide-react';
+import { FileLink, FilesNote } from './cirro';
 import { Heatmap } from './Heatmap';
 import { formatNumber } from './format';
 import type { Index, Recording, View } from './types';
@@ -74,9 +75,10 @@ function RecordingView({ rec, theme }: { rec: Recording; theme: 'light' | 'dark'
               </table>
             </div>
           )}
+          <FilesNote />
           <ul className="downloads">
-            {csv && <li><a href={csv} download><DownloadIcon aria-hidden="true" />{csv.split('/').pop()}</a><span className="muted">every window of this variant</span></li>}
-            <li><a href={rec.result} download><DownloadIcon aria-hidden="true" />{rec.result.split('/').pop()}</a>
+            {csv && <li><FileLink href={csv}><DownloadIcon aria-hidden="true" />{csv.split('/').pop()}</FileLink><span className="muted">every window of this variant</span></li>}
+            <li><FileLink href={rec.result}><DownloadIcon aria-hidden="true" />{rec.result.split('/').pop()}</FileLink>
               <span className="muted">DDALAB result, opens in DDALAB (Import) and records the exact settings</span></li>
           </ul>
         </>

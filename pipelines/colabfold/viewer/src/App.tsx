@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FileLink, FilesNote } from './cirro';
 import { getResults } from './api';
 import { LoadingState } from './components/LoadingState';
 import { ResultView } from './results/ResultView';
@@ -50,8 +51,9 @@ function JobList({ data, onOpen }: { data: Results; onOpen: (id: string) => void
           <ul>{data.failed.map((item) => <li key={item.id}>{item.name}: {item.reason}</li>)}</ul>
         </div>
       )}
+      <FilesNote />
       <nav className="result-downloads" aria-label="Downloads">
-        <a href="results.json" download>Summary JSON</a>
+        <FileLink href="results.json">Summary JSON</FileLink>
       </nav>
     </section>
   );

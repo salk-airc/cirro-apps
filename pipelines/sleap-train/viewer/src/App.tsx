@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CheckIcon, DownloadIcon, MoonIcon, SunIcon } from 'lucide-react';
+import { FileLink, FilesNote } from './cirro';
 import { LossChart, type Point } from './LossChart';
 import { PartAccuracy, type PartScore } from './PartAccuracy';
 
@@ -139,9 +140,10 @@ export function App() {
               </p>
               <details className="files">
                 <summary>Files in <code>{p.dir}</code></summary>
+                <FilesNote />
                 <ul>
                   {p.files.map((f) => (
-                    <li key={f}><a href={`${p.dir}/${f}`} download><DownloadIcon aria-hidden="true" />{f}</a></li>
+                    <li key={f}><FileLink href={`${p.dir}/${f}`}><DownloadIcon aria-hidden="true" />{f}</FileLink></li>
                   ))}
                 </ul>
               </details>

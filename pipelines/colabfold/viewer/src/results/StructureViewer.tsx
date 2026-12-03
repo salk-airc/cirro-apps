@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ImageDownIcon, MoonIcon, SunIcon } from 'lucide-react';
 import type { AtomSpec, GLViewer } from '3dmol';
 import { getStructure } from '../api';
+import { ImageDialog, saveImage as savePng } from '../cirro';
 import { StructureControls, viewActionForKey, type ViewAction } from './StructureControls';
 import { paeResidueMarkers, type PaePoint } from './paeSelection';
 
@@ -46,6 +47,7 @@ export function StructureViewer({ jobId, rank, residueCount, selection }: {
   const [loading, setLoading] = useState(true);
   const [residues, setResidues] = useState<AtomSpec[]>([]);
   const [backdrop, setBackdrop] = useState<Backdrop>(savedBackdrop);
+  const [shown, setShown] = useState<{ src: string; name: string }>();
   const markers = useMemo(() => paeResidueMarkers(residues, selection, residueCount), [residues, selection, residueCount]);
 
   useEffect(() => {
@@ -141,10 +143,7 @@ export function StructureViewer({ jobId, rank, residueCount, selection }: {
     const uri = activeViewer.pngURI();
     activeViewer.setWidth(width).setHeight(height).render();
     if (!uri) return;
-    const link = document.createElement('a');
-    link.href = uri;
-    link.download = `${jobId}-rank-${rank}.png`;
-    link.click();
+    savePng(uri, `${jobId}-rank-${rank}.png`, setShown);
   };
 
   const changeView = (action: ViewAction) => {
@@ -172,6 +171,7 @@ export function StructureViewer({ jobId, rank, residueCount, selection }: {
 
   return (
     <section className="structure-panel" aria-labelledby="structure-heading">
+      {shown && <ImageDialog {...shown} onClose={() => setShown(undefined)} />}
       <div className="panel-heading">
         <div>
           <h2 id="structure-heading">Structure</h2>

@@ -410,3 +410,14 @@ legend { color: var(--muted); font-size: 0.84rem; margin-bottom: 8px; }
 .zoom-pill svg { width: 12px; height: 12px; }
 @media (prefers-reduced-motion: reduce) { .joystick-knob { transition: none; } }
 .joystick-knob, .joystick-arrow, .zoom-pill button { min-height: 0; min-width: 0; box-sizing: border-box; }
+
+/* Files inside Cirro's Web Viewer (cirro.tsx): downloads are blocked there, so a file is named by
+   its path in the dataset instead of linked, and PNG exports open in the page. */
+.result-downloads .file-ref { min-height: 44px; display: inline-flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 2px 8px; color: var(--ink); font-size: 0.86rem; }
+.file-path { font-family: var(--mono, ui-monospace, monospace); font-size: 0.78rem; color: var(--muted); user-select: all; overflow-wrap: anywhere; }
+.files-note { margin: 0 0 -10px; font-size: 0.82rem; color: var(--muted); }
+.image-dialog { max-inline-size: min(92vw, 1200px); padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-control, 8px); background: var(--surface); color: var(--ink); }
+.image-dialog::backdrop { background: rgb(0 0 0 / 0.55); }
+.image-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px; font-size: 0.85rem; border-block-end: 1px solid var(--line); }
+.image-dialog-head button { font: inherit; padding: 4px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-control, 6px); background: transparent; color: inherit; cursor: pointer; }
+.image-dialog img { display: block; max-inline-size: 100%; max-block-size: 80vh; margin: 0 auto; background: #fff; }

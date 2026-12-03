@@ -1,6 +1,7 @@
 // Adapted from salk-airc/fold src/client/results/ResultView.tsx (MIT): the Fold API,
 // retention and queue controls are removed; files are read from the dataset folder.
 import { useState } from 'react';
+import { FileLink, FilesNote } from '../cirro';
 import { PaePlot } from './PaePlot';
 import { StructureViewer } from './StructureViewer';
 import type { PaePoint } from './paeSelection';
@@ -81,10 +82,11 @@ export function ResultView({ job, run, onBack }: { job: JobSummary; run: Results
       )}
       <ResultPanels key={`${job.id}:${model.rank}`} jobId={job.id} rank={model.rank}
         residueCount={job.chains.reduce((sum, chain) => sum + chain.length, 0)} />
+      <FilesNote />
       <nav className="result-downloads" aria-label="Result downloads">
-        <a href={model.structure} download>Structure PDB</a>
-        <a href={model.scores} download>Scores JSON</a>
-        {job.log && <a href={job.log} download>Run log</a>}
+        <FileLink href={model.structure}>Structure PDB</FileLink>
+        <FileLink href={model.scores}>Scores JSON</FileLink>
+        {job.log && <FileLink href={job.log}>Run log</FileLink>}
       </nav>
       <details className="run-details">
         <summary>Run details</summary>

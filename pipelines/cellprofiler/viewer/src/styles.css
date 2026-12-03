@@ -105,3 +105,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .measure-grid { grid-template-columns: 1fr; }
   .column-list { max-height: 220px; }
 }
+
+/* Files inside Cirro's Web Viewer (cirro.tsx): downloads are blocked there, so a file is named by
+   its path in the dataset instead of linked. */
+.file-ref { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-weight: 550; color: var(--foreground); }
+.file-ref svg { block-size: 1cap; inline-size: auto; color: var(--muted-foreground); }
+.file-path { font-family: var(--mono, ui-monospace, monospace); font-size: 0.78rem; font-weight: 400; color: var(--muted-foreground); user-select: all; overflow-wrap: anywhere; }
+.files-note { margin: 0 0 10px; font-size: 0.82rem; color: var(--muted-foreground); }
+.thumb-button { padding: 0; border: 0; background: none; cursor: zoom-in; }
+.image-dialog { max-inline-size: min(92vw, 1200px); padding: 0; border: 1px solid var(--border); border-radius: var(--radius, 8px); background: var(--card); color: var(--foreground); }
+.image-dialog::backdrop { background: rgb(0 0 0 / 0.55); }
+.image-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px; font-size: 0.85rem; border-block-end: 1px solid var(--border); }
+.image-dialog-head button { font: inherit; padding: 4px 12px; border: 1px solid var(--border); border-radius: var(--radius, 6px); background: transparent; color: inherit; cursor: pointer; }
+.image-dialog img { display: block; max-inline-size: 100%; max-block-size: 80vh; margin: 0 auto; }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DownloadIcon, EyeIcon, EyeOffIcon, MoonIcon, SunIcon } from 'lucide-react';
+import { FileLink, FilesNote } from './cirro';
 import { Player } from './Player';
 import { trackColor } from './colors';
 import type { Index, Poses, VideoMeta } from './types';
@@ -128,10 +129,11 @@ export function App() {
                 </section>
                 <section>
                   <h2>Downloads</h2>
+                  <FilesNote />
                   <ul className="downloads">
-                    <li><a href={`${video.dir}/${meta.files.slp}`} download><DownloadIcon aria-hidden="true" />Predictions (.slp)</a><span className="muted">open in SLEAP to proofread</span></li>
-                    <li><a href={`${video.dir}/${meta.files.h5}`} download><DownloadIcon aria-hidden="true" />Analysis HDF5</a><span className="muted">tracks × parts × xy × frames</span></li>
-                    <li><a href={`${video.dir}/${meta.files.csv}`} download><DownloadIcon aria-hidden="true" />CSV</a><span className="muted">one row per frame and animal</span></li>
+                    <li><FileLink href={`${video.dir}/${meta.files.slp}`}><DownloadIcon aria-hidden="true" />Predictions (.slp)</FileLink><span className="muted">open in SLEAP to proofread</span></li>
+                    <li><FileLink href={`${video.dir}/${meta.files.h5}`}><DownloadIcon aria-hidden="true" />Analysis HDF5</FileLink><span className="muted">tracks × parts × xy × frames</span></li>
+                    <li><FileLink href={`${video.dir}/${meta.files.csv}`}><DownloadIcon aria-hidden="true" />CSV</FileLink><span className="muted">one row per frame and animal</span></li>
                   </ul>
                 </section>
               </aside>

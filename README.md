@@ -38,3 +38,13 @@ chmod +x nextflow-25.10.8 && ./nextflow-25.10.8 run pipelines/<name>/main.nf ...
 
 25.10 treats a call to a script function inside a process directive (`label myFn(x) ? ...`) as an unknown
 directive; newer Nextflow accepts it. Inline the expression instead.
+
+## Viewers
+
+A pipeline's viewer is a static site written to the dataset as `data/index.html`; Cirro opens it with
+**Visualize → Web Viewer**. That page runs in an iframe sandboxed without `allow-downloads` or
+`allow-popups`, so download links and links that open a new tab do nothing there. Each viewer has a
+copy of `src/cirro.tsx` (keep the copies the same): `FileLink` is a normal download link outside Cirro
+and, inside it, names the file's path in the dataset so people can get it from the dataset's **Files**
+list; `saveImage` and `ImageDialog` show an image in the page to right-click and save. Add `?in-cirro`
+to a local viewer URL to see the Cirro behavior.

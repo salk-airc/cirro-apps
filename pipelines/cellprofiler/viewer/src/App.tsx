@@ -3,6 +3,7 @@ import { ArrowDownIcon, ArrowUpIcon, DownloadIcon, MoonIcon, SunIcon, XIcon } fr
 import { Histogram } from './Histogram';
 import { formatNumber, prettyColumn } from './format';
 import type { ImageSet, Results, Table } from './types';
+import { FileLink, FilesNote, ImageDialog, datasetPath, inCirro } from './cirro';
 
 type Tab = 'images' | 'measurements' | 'downloads';
 const PAGE = 100;
@@ -35,6 +36,7 @@ function ImagesView({ data }: { data: Results }) {
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 }>({ key: '#', dir: 1 });
   const [page, setPage] = useState(0);
   const [open, setOpen] = useState<ImageSet>();
+  const [full, setFull] = useState<string>();
 
   const value = (img: ImageSet, key: string): string | number => {
     if (key === '#') return img.number;
@@ -61,6 +63,8 @@ function ImagesView({ data }: { data: Results }) {
 
   return (
     <section>
+      {full && <ImageDialog src={full} name={full.split('/').pop() ?? full}
+        hint={<>Full size: <code>{datasetPath(full)}</code>. Right-click to save.</>} onClose={() => setFull(undefined)} />}
       {open && (
         <div className="detail" role="region" aria-label={`Image set ${open.number}`}>
           <header>
@@ -77,7 +81,11 @@ function ImagesView({ data }: { data: Results }) {
             <div className="detail-images">
               {open.thumbs.map((t) => {
                 const full = data.saved.find((s) => s.thumb === t)?.file ?? t;
-                return <a key={t} href={full} target="_blank" rel="noreferrer"><img src={t} alt={`Saved image ${full.split('/').pop()}`} /></a>;
+                const alt = `Saved image ${full.split('/').pop()}`;
+                // Cirro's Web Viewer blocks new tabs, so there the full image opens in the page.
+                return inCirro
+                  ? <button key={t} type="button" className="thumb-button" onClick={() => setFull(full)}><img src={t} alt={alt} /></button>
+                  : <a key={t} href={full} target="_blank" rel="noreferrer"><img src={t} alt={alt} /></a>;
               })}
             </div>
           ) : <p className="muted">The pipeline saved no images for this set. Add a SaveImages module (for example after OverlayOutlines) to see overlays here.</p>}
@@ -170,7 +178,7 @@ function MeasurementsView({ data }: { data: Results }) {
               <div><dt>Max</dt><dd>{formatNumber(column.max)}</dd></div>
             </dl>
             <Histogram column={column} unit={unit} />
-            <p className="muted small">Every {unit.replace(/s$/, '')} in the run, in {column.bins.length} equal bins. The full values are in <a href={table.file} download>{table.file.split('/').pop()}</a>.</p>
+            <p className="muted small">Every {unit.replace(/s$/, '')} in the run, in {column.bins.length} equal bins. The full values are in <FileLink inline href={table.file}>{table.file.split('/').pop()}</FileLink>.</p>
           </div>
         )}
       </div>
@@ -181,19 +189,20 @@ function MeasurementsView({ data }: { data: Results }) {
 function DownloadsView({ data }: { data: Results }) {
   return (
     <section className="downloads">
+      <FilesNote />
       <h2>Merged tables</h2>
       <ul>
         {data.tables.map((t) => (
-          <li key={t.name}><a href={t.file} download><DownloadIcon aria-hidden="true" />{t.file.replace(/^tables\//, '')}</a>
+          <li key={t.name}><FileLink href={t.file}><DownloadIcon aria-hidden="true" />{t.file.replace(/^tables\//, '')}</FileLink>
             <span className="muted">{t.rows.toLocaleString()} rows · {t.columns.length} numeric columns</span></li>
         ))}
-        {data.experiment && <li><a href={data.experiment} download><DownloadIcon aria-hidden="true" />Experiment.csv</a><span className="muted">pipeline settings and run info</span></li>}
+        {data.experiment && <li><FileLink href={data.experiment}><DownloadIcon aria-hidden="true" />Experiment.csv</FileLink><span className="muted">pipeline settings and run info</span></li>}
       </ul>
       <h2>Pipeline</h2>
       <ul>
-        <li><a href={`pipeline/${data.pipeline}`} download><DownloadIcon aria-hidden="true" />{data.pipeline}</a><span className="muted">open in CellProfiler to reproduce</span></li>
+        <li><FileLink href={`pipeline/${data.pipeline}`}><DownloadIcon aria-hidden="true" />{data.pipeline}</FileLink><span className="muted">open in CellProfiler to reproduce</span></li>
       </ul>
-      <p className="muted small">Saved images are in <code>outputs/</code> and CellProfiler logs in <code>logs/</code> in this dataset.</p>
+      <p className="muted small">Saved images are in <code>data/outputs/</code> and CellProfiler logs in <code>data/logs/</code> in this dataset.</p>
     </section>
   );
 }

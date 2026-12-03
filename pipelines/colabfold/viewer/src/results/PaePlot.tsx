@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ImageDialog, saveImage as savePng } from '../cirro';
 import { ImageDownIcon } from 'lucide-react';
 import { getPae } from '../api';
 import type { PaePoint } from './paeSelection';
@@ -47,6 +48,7 @@ export function PaePlot({ jobId, rank, selection, onSelect }: {
   const [data, setData] = useState<{ pae: number[][]; maxPae: number }>();
   const [error, setError] = useState<string>();
   const [hover, setHover] = useState<PaePoint>();
+  const [shown, setShown] = useState<{ src: string; name: string }>();
   const point = selection ?? hover;
 
   useEffect(() => {
@@ -144,14 +146,12 @@ export function PaePlot({ jobId, rank, selection, onSelect }: {
     context.textAlign = 'left';
     context.fillText('0 Å', barLeft + 78, top + 28);
     context.fillText(`${data.maxPae.toFixed(1)} Å`, barLeft + 78, top + plotSize);
-    const link = document.createElement('a');
-    link.href = output.toDataURL('image/png');
-    link.download = `${jobId}-rank-${rank}-pae.png`;
-    link.click();
+    savePng(output.toDataURL('image/png'), `${jobId}-rank-${rank}-pae.png`, setShown);
   };
 
   return (
     <section className="pae-panel" aria-labelledby="pae-heading">
+      {shown && <ImageDialog {...shown} onClose={() => setShown(undefined)} />}
       <div className="panel-heading">
         <div>
           <h2 id="pae-heading">Predicted aligned error</h2>
