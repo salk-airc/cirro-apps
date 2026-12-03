@@ -5,12 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DDA results</title>
     <script>
+      // salk-ui's theme (the salk-theme cookie every AIRC site shares), applied before the first paint.
       (() => {
         let saved = null;
-        try { saved = localStorage.getItem('cirro-apps-theme'); } catch { /* storage blocked */ }
+        try { saved = document.cookie.match(/(?:^|; )salk-theme=(light|dark|system)/)?.[1] ?? null; } catch { /* cookies blocked */ }
         const dark = saved === 'dark'
           || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.documentElement.classList.add(dark ? 'dark' : 'light');
       })();
     </script>
   </head>

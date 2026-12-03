@@ -1,20 +1,38 @@
 import { useEffect, useState } from 'react';
-import { DownloadIcon, MoonIcon, SunIcon } from 'lucide-react';
+import { DownloadIcon } from 'lucide-react';
+import { Card } from '@salk-airc/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@salk-airc/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@salk-airc/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@salk-airc/ui/tabs';
+import { FileLink, FilesNote } from './cirro';
 import { Heatmap } from './Heatmap';
 import { formatNumber } from './format';
 import type { Index, Recording, View } from './types';
+import { Page, PageHeader, Stats, Status } from './viewer-ui';
 
-function useTheme() {
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+/** The theme salk-ui applied (the .dark or .light class on <html>), for the heatmap's canvas colors. */
+function useResolvedTheme() {
+  const read = () => document.documentElement.classList.contains('dark') ? 'dark' as const : 'light' as const;
+  const [theme, setTheme] = useState(read);
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try { localStorage.setItem('cirro-apps-theme', theme); } catch { /* storage blocked */ }
-  }, [theme]);
-  return [theme, () => setTheme(theme === 'dark' ? 'light' : 'dark')] as const;
+    const observer = new MutationObserver(() => setTheme(read()));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+  return theme;
 }
 
 function load<T>(url: string): Promise<T> {
   return fetch(url).then((r) => { if (!r.ok) throw new Error(`${url} could not be loaded.`); return r.json() as Promise<T>; });
+}
+
+function FileRow({ href, label, note }: { href: string; label: string; note: string }) {
+  return (
+    <li className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <FileLink href={href} className="break-all"><DownloadIcon aria-hidden="true" />{label}</FileLink>
+      <span className="text-xs text-muted-foreground">{note}</span>
+    </li>
+  );
 }
 
 function RecordingView({ rec, theme }: { rec: Recording; theme: 'light' | 'dark' }) {
@@ -33,54 +51,67 @@ function RecordingView({ rec, theme }: { rec: Recording; theme: 'light' | 'dark'
 
   return (
     <section>
-      <dl className="tiles">
-        <div><dt>Duration</dt><dd>{formatNumber((rec.end ?? 0) - (rec.start ?? 0))} s</dd></div>
-        <div><dt>Windows</dt><dd>{rec.windows.toLocaleString()}</dd></div>
-        <div><dt>Channels</dt><dd>{rec.channels.length.toLocaleString()}</dd></div>
-        <div><dt>Variants</dt><dd>{rec.variants.length}</dd></div>
-      </dl>
-      <nav className="tabs" role="tablist" aria-label="Variants">
-        {rec.variants.map((v) => (
-          <button key={v.id} type="button" role="tab" aria-selected={v.id === variantId} onClick={() => setVariantId(v.id)}>
-            {v.label}
-          </button>
-        ))}
-      </nav>
-      {error && <p className="error" role="alert">{error}</p>}
-      {!view && !error && <p className="muted" role="status">Loading {rec.name}…</p>}
-      {variant && view && (
-        <>
-          <div className="chart-card">
-            <h2>{variant.label}</h2>
-            <p className="muted">
-              {rec.name}, {variant.rows.length} {variant.rows.length === 1 ? 'row' : 'rows'}
-              {rec.binned ? `, ${rec.windows.toLocaleString()} windows averaged into ${view.t.length.toLocaleString()} columns` : ''}
-            </p>
-            <Heatmap variant={variant} t={view.t} theme={theme} />
-          </div>
-          {variant.meanAbs.length > 0 && (
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead><tr><th>Row</th><th className="num">Mean |value|</th><th className="num">Peak |value|</th></tr></thead>
-                <tbody>
-                  {variant.rows.map((r, i) => (
-                    <tr key={r + i}>
-                      <td>{r}</td>
-                      <td className="num">{formatNumber(variant.meanAbs[i], 4)}</td>
-                      <td className="num">{formatNumber(variant.peakAbs[i], 4)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+      <Stats items={[
+        { label: 'Duration', value: `${formatNumber((rec.end ?? 0) - (rec.start ?? 0))} s` },
+        { label: 'Windows', value: rec.windows.toLocaleString() },
+        { label: 'Channels', value: rec.channels.length.toLocaleString() },
+        { label: 'Variants', value: rec.variants.length },
+      ]} />
+      <Tabs value={variantId ?? null} onValueChange={(v) => setVariantId(v as string)} className="mt-5 gap-4">
+        <TabsList variant="line" aria-label="Variants">
+          {rec.variants.map((v) => <TabsTrigger key={v.id} value={v.id}>{v.label}</TabsTrigger>)}
+        </TabsList>
+        <TabsContent value={variantId ?? null}>
+          {error && <Status error={error} />}
+          {!view && !error && <Status loading={`Loading ${rec.name}…`} />}
+          {variant && view && (
+            <>
+              <Card className="mb-4.5 min-w-0 gap-0 px-5.5">
+                <h2 className="text-base font-semibold tracking-tight">{variant.label}</h2>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  {rec.name}, {variant.rows.length} {variant.rows.length === 1 ? 'row' : 'rows'}
+                  {rec.binned ? `, ${rec.windows.toLocaleString()} windows averaged into ${view.t.length.toLocaleString()} columns` : ''}
+                </p>
+                <Heatmap variant={variant} t={view.t} theme={theme} />
+              </Card>
+              {variant.meanAbs.length > 0 && (
+                // The scroll box is this div, so the header row can stick to its top.
+                <div className="max-h-[360px] overflow-auto rounded-lg border bg-card [&>[data-slot=table-container]]:overflow-visible">
+                  <Table className="tabular-nums">
+                    <TableHeader className="[&_tr]:border-b-0">
+                      <TableRow className="hover:bg-transparent">
+                        {['Row', 'Mean |value|', 'Peak |value|'].map((label, i) => (
+                          <TableHead key={label}
+                            className={`sticky top-0 bg-card px-3 text-muted-foreground shadow-[inset_0_-1px_var(--border)]${i ? ' text-right' : ''}`}>
+                            {label}
+                          </TableHead>
+                        ))}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {variant.rows.map((r, i) => (
+                        <TableRow key={r + i}>
+                          <TableCell className="px-3">{r}</TableCell>
+                          <TableCell className="px-3 text-right">{formatNumber(variant.meanAbs[i], 4)}</TableCell>
+                          <TableCell className="px-3 text-right">{formatNumber(variant.peakAbs[i], 4)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+              <div className="mt-4.5">
+                <FilesNote />
+                <ul className="grid gap-2">
+                  {csv && <FileRow href={csv} label={csv.split('/').pop() ?? csv} note="every window of this variant" />}
+                  <FileRow href={rec.result} label={rec.result.split('/').pop() ?? rec.result}
+                    note="DDALAB result, opens in DDALAB (Import) and records the exact settings" />
+                </ul>
+              </div>
+            </>
           )}
-          <ul className="downloads">
-            {csv && <li><a href={csv} download><DownloadIcon aria-hidden="true" />{csv.split('/').pop()}</a><span className="muted">every window of this variant</span></li>}
-            <li><a href={rec.result} download><DownloadIcon aria-hidden="true" />{rec.result.split('/').pop()}</a>
-              <span className="muted">DDALAB result, opens in DDALAB (Import) and records the exact settings</span></li>
-          </ul>
-        </>
-      )}
+        </TabsContent>
+      </Tabs>
     </section>
   );
 }
@@ -89,7 +120,7 @@ export function App() {
   const [index, setIndex] = useState<Index>();
   const [error, setError] = useState<string>();
   const [stem, setStem] = useState<string>();
-  const [theme, toggleTheme] = useTheme();
+  const theme = useResolvedTheme();
 
   useEffect(() => {
     load<Index>('index.json')
@@ -100,39 +131,32 @@ export function App() {
   const rec = index?.recordings.find((r) => r.stem === stem);
 
   return (
-    <main>
-      <header className="top">
-        <div>
-          <p className="eyebrow">DDALAB {index?.ddalab ?? ''}</p>
-          <h1>{index?.title ?? 'DDA results'}</h1>
-        </div>
-        <button type="button" className="icon-button" onClick={toggleTheme}
-          aria-label={`Theme: ${theme}. Switch to ${theme === 'dark' ? 'light' : 'dark'}.`}
-          title={theme === 'dark' ? 'Dark. Click for light.' : 'Light. Click for dark.'}>
-          {theme === 'dark' ? <MoonIcon aria-hidden="true" /> : <SunIcon aria-hidden="true" />}
-        </button>
-      </header>
-      {error && <p className="error" role="alert">{error}</p>}
-      {!index && !error && <p className="muted" role="status">Loading results…</p>}
+    <Page>
+      <PageHeader eyebrow={`DDALAB ${index?.ddalab ?? ''}`} title={index?.title ?? 'DDA results'} />
+      {!index && <Status error={error} />}
       {index && (
         <>
-          <div className="filters">
+          <div className="mt-4.5 mb-1 flex flex-wrap items-end gap-x-7 gap-y-3">
             {index.recordings.length > 1 && (
-              <label>Recording
-                <select value={stem} onChange={(e) => setStem(e.target.value)}>
-                  {index.recordings.map((r) => <option key={r.stem} value={r.stem}>{r.name}</option>)}
-                </select>
+              <label className="grid gap-1 text-xs text-muted-foreground">Recording
+                <Select value={stem} onValueChange={(v) => v && setStem(v)}
+                  items={index.recordings.map((r) => ({ value: r.stem, label: r.name }))}>
+                  <SelectTrigger className="max-w-full min-w-44 text-foreground"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {index.recordings.map((r) => <SelectItem key={r.stem} value={r.stem}>{r.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </label>
             )}
-            <dl className="settings">
+            <dl className="flex flex-wrap gap-x-6 gap-y-1.5 text-xs">
               {Object.entries(index.settings).filter(([, v]) => v !== null && v !== '').map(([k, v]) => (
-                <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+                <div key={k}><dt className="text-muted-foreground">{k}</dt><dd className="tabular-nums">{v}</dd></div>
               ))}
             </dl>
           </div>
-          {rec ? <RecordingView rec={rec} theme={theme} /> : <p className="muted">This run has no recordings.</p>}
+          {rec ? <RecordingView rec={rec} theme={theme} /> : <p className="mt-6 text-muted-foreground">This run has no recordings.</p>}
         </>
       )}
-    </main>
+    </Page>
   );
 }

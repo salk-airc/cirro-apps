@@ -1,32 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDownIcon, ArrowUpIcon, DownloadIcon, MoonIcon, SunIcon, XIcon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, DownloadIcon, XIcon } from 'lucide-react';
+import { Button } from '@salk-airc/ui/button';
+import { Card } from '@salk-airc/ui/card';
+import { Input } from '@salk-airc/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@salk-airc/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@salk-airc/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@salk-airc/ui/tabs';
+import { cn } from 'cn';
 import { Histogram } from './Histogram';
 import { formatNumber, prettyColumn } from './format';
-import type { ImageSet, Results, Table } from './types';
+import type { ImageSet, Results, Table as ResultTable } from './types';
+import { FileLink, FilesNote, ImageDialog, datasetPath, inCirro } from './cirro';
+import { Page, PageHeader, Stats, Status } from './viewer-ui';
 
-type Tab = 'images' | 'measurements' | 'downloads';
 const PAGE = 100;
-
-function useTheme() {
-  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try { localStorage.setItem('cirro-apps-theme', theme); } catch { /* storage blocked */ }
-  }, [theme]);
-  return [theme, () => setTheme(theme === 'dark' ? 'light' : 'dark')] as const;
-}
-
-function StatTiles({ data }: { data: Results }) {
-  const objects = data.tables.filter((t) => t.name !== 'Image');
-  return (
-    <dl className="tiles">
-      <div><dt>Image sets</dt><dd>{data.imageSets.toLocaleString()}</dd></div>
-      {objects.map((t) => (
-        <div key={t.name}><dt>{t.name}</dt><dd>{t.rows.toLocaleString()}</dd></div>
-      ))}
-    </dl>
-  );
-}
 
 function ImagesView({ data }: { data: Results }) {
   const metaKeys = useMemo(() => [...new Set(data.images.flatMap((i) => Object.keys(i.metadata)))], [data]);
@@ -35,6 +22,7 @@ function ImagesView({ data }: { data: Results }) {
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 }>({ key: '#', dir: 1 });
   const [page, setPage] = useState(0);
   const [open, setOpen] = useState<ImageSet>();
+  const [full, setFull] = useState<string>();
 
   const value = (img: ImageSet, key: string): string | number => {
     if (key === '#') return img.number;
@@ -50,70 +38,82 @@ function ImagesView({ data }: { data: Results }) {
   const pages = Math.ceil(sorted.length / PAGE);
 
   const header = (key: string, label: string, numeric = false) => (
-    <th className={numeric ? 'num' : undefined}
+    <TableHead key={key} className={cn('px-3 text-muted-foreground', numeric && 'text-right')}
       aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}>
-      <button type="button" className="sort" onClick={() => setSort({ key, dir: sort.key === key ? (-sort.dir as 1 | -1) : 1 })}>
+      <button type="button" className="icon-text inline-flex gap-1 font-medium hover:text-foreground"
+        onClick={() => setSort({ key, dir: sort.key === key ? (-sort.dir as 1 | -1) : 1 })}>
         {label}
         {sort.key === key && (sort.dir === 1 ? <ArrowUpIcon aria-hidden="true" /> : <ArrowDownIcon aria-hidden="true" />)}
       </button>
-    </th>
+    </TableHead>
   );
 
   return (
     <section>
+      {full && <ImageDialog src={full} name={full.split('/').pop() ?? full}
+        hint={<>Full size: <code className="font-mono text-xs">{datasetPath(full)}</code>. Right-click the image to save it.</>}
+        onClose={() => setFull(undefined)} />}
       {open && (
-        <div className="detail" role="region" aria-label={`Image set ${open.number}`}>
-          <header>
-            <h2>Image set {open.number}</h2>
-            <button type="button" className="icon-button" aria-label="Close" title="Close" onClick={() => setOpen(undefined)}>
+        <Card role="region" aria-label={`Image set ${open.number}`} className="mb-5 gap-3 px-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-semibold">Image set {open.number}</h2>
+            <Button variant="ghost" size="icon-sm" aria-label="Close" title="Close" onClick={() => setOpen(undefined)}>
               <XIcon aria-hidden="true" />
-            </button>
-          </header>
-          <dl className="detail-facts">
-            {Object.entries(open.files).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-            {Object.entries(open.counts).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{formatNumber(v)}</dd></div>)}
+            </Button>
+          </div>
+          <dl className="flex flex-wrap gap-x-6 gap-y-1.5 text-xs">
+            {Object.entries(open.files).map(([k, v]) => <div key={k}><dt className="text-muted-foreground">{k}</dt><dd className="break-all">{v}</dd></div>)}
+            {Object.entries(open.counts).map(([k, v]) => <div key={k}><dt className="text-muted-foreground">{k}</dt><dd className="tabular-nums">{formatNumber(v)}</dd></div>)}
           </dl>
           {open.thumbs.length > 0 ? (
-            <div className="detail-images">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2.5">
               {open.thumbs.map((t) => {
                 const full = data.saved.find((s) => s.thumb === t)?.file ?? t;
-                return <a key={t} href={full} target="_blank" rel="noreferrer"><img src={t} alt={`Saved image ${full.split('/').pop()}`} /></a>;
+                const alt = `Saved image ${full.split('/').pop()}`;
+                const img = <img src={t} alt={alt} className="block w-full rounded-md bg-black" />;
+                // Cirro's Web Viewer blocks new tabs, so there the full image opens in the page.
+                return inCirro
+                  ? <button key={t} type="button" className="cursor-zoom-in rounded-md focus-visible:ring-3 focus-visible:ring-ring/50 outline-none" onClick={() => setFull(full)}>{img}</button>
+                  : <a key={t} href={full} target="_blank" rel="noreferrer">{img}</a>;
               })}
             </div>
-          ) : <p className="muted">The pipeline saved no images for this set. Add a SaveImages module (for example after OverlayOutlines) to see overlays here.</p>}
-        </div>
+          ) : <p className="text-sm text-muted-foreground">The pipeline saved no images for this set. Add a SaveImages module (for example after OverlayOutlines) to see overlays here.</p>}
+        </Card>
       )}
-      <div className="table-wrap">
-        <table className="data-table">
-          <thead>
-            <tr>
+      <div className="overflow-hidden rounded-lg border bg-card">
+        <Table className="tabular-nums">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
               {header('#', '#', true)}
               {metaKeys.map((k) => header(`meta:${k}`, k))}
               {firstChannel && header('file', firstChannel)}
               {countKeys.map((k) => header(`count:${k}`, k, true))}
-              <th><span className="visually-hidden">Preview</span></th>
-            </tr>
-          </thead>
-          <tbody>
+              <TableHead className="px-3"><span className="sr-only">Preview</span></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((img) => (
-              <tr key={img.number} aria-current={open?.number === img.number ? 'true' : undefined}>
-                <td className="num">{img.number}</td>
-                {metaKeys.map((k) => <td key={k}>{img.metadata[k] ?? ''}</td>)}
-                {firstChannel && <td className="file">{img.files[firstChannel]}</td>}
-                {countKeys.map((k) => <td key={k} className="num">{formatNumber(img.counts[k])}</td>)}
-                <td><button type="button" className="link" onClick={() => setOpen(img)}>
-                  {img.thumbs.length ? 'View' : 'Details'}
-                </button></td>
-              </tr>
+              <TableRow key={img.number} data-state={open?.number === img.number ? 'selected' : undefined}
+                aria-current={open?.number === img.number ? 'true' : undefined}>
+                <TableCell className="px-3 text-right">{img.number}</TableCell>
+                {metaKeys.map((k) => <TableCell key={k} className="px-3">{img.metadata[k] ?? ''}</TableCell>)}
+                {firstChannel && <TableCell className="px-3 font-mono text-xs text-muted-foreground">{img.files[firstChannel]}</TableCell>}
+                {countKeys.map((k) => <TableCell key={k} className="px-3 text-right">{formatNumber(img.counts[k])}</TableCell>)}
+                <TableCell className="px-3">
+                  <Button variant="link" size="sm" className="h-auto px-0" onClick={() => setOpen(img)}>
+                    {img.thumbs.length ? 'View' : 'Details'}
+                  </Button>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       {pages > 1 && (
-        <nav className="pager" aria-label="Pages">
-          <button type="button" className="quiet" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button>
+        <nav className="mt-3 flex items-center justify-end gap-3 text-sm" aria-label="Pages">
+          <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</Button>
           <span>Page {page + 1} of {pages}</span>
-          <button type="button" className="quiet" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>Next</button>
+          <Button variant="outline" size="sm" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>Next</Button>
         </nav>
       )}
     </section>
@@ -122,7 +122,7 @@ function ImagesView({ data }: { data: Results }) {
 
 function MeasurementsView({ data }: { data: Results }) {
   const [tableName, setTableName] = useState(() => data.tables.find((t) => t.name !== 'Image')?.name ?? data.tables[0]?.name);
-  const table: Table | undefined = data.tables.find((t) => t.name === tableName);
+  const table: ResultTable | undefined = data.tables.find((t) => t.name === tableName);
   const [query, setQuery] = useState('');
   const [columnName, setColumnName] = useState<string>();
   useEffect(() => {
@@ -130,70 +130,86 @@ function MeasurementsView({ data }: { data: Results }) {
     setColumnName(preferred?.name);
     setQuery('');
   }, [tableName]);
-  if (!table) return <p className="muted">No measurement tables were written.</p>;
+  if (!table) return <p className="text-muted-foreground">No measurement tables were written.</p>;
   const column = table.columns.find((c) => c.name === columnName);
   const matches = table.columns.filter((c) => c.name.toLowerCase().includes(query.toLowerCase()));
   const unit = table.name === 'Image' ? 'image sets' : table.name.toLowerCase();
 
   return (
-    <section className="measure">
-      <div className="filters">
-        <label>Objects
-          <select value={tableName} onChange={(e) => setTableName(e.target.value)}>
-            {data.tables.map((t) => <option key={t.name} value={t.name}>{t.name} ({t.rows.toLocaleString()})</option>)}
-          </select>
+    <section>
+      <div className="mb-3.5 flex flex-wrap gap-3">
+        <label className="grid gap-1 text-xs text-muted-foreground">Objects
+          <Select value={tableName} onValueChange={(v) => v && setTableName(v)}
+            items={data.tables.map((t) => ({ value: t.name, label: `${t.name} (${t.rows.toLocaleString()})` }))}>
+            <SelectTrigger className="min-w-44 text-foreground"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {data.tables.map((t) => <SelectItem key={t.name} value={t.name}>{t.name} ({t.rows.toLocaleString()})</SelectItem>)}
+            </SelectContent>
+          </Select>
         </label>
-        <label className="grow">Measurement
-          <input type="search" placeholder={`Search ${table.columns.length} measurements`} value={query}
+        <label className="grid flex-[1_1_260px] gap-1 text-xs text-muted-foreground">Measurement
+          <Input type="search" className="text-foreground" placeholder={`Search ${table.columns.length} measurements`} value={query}
             onChange={(e) => setQuery(e.target.value)} />
         </label>
       </div>
-      <div className="measure-grid">
-        <ul className="column-list" aria-label="Measurements">
+      <div className="grid items-start gap-5 md:grid-cols-[minmax(220px,300px)_minmax(0,1fr)]">
+        <ul aria-label="Measurements" className="max-h-56 overflow-auto rounded-lg border bg-card p-1 md:max-h-[520px]">
           {matches.map((c) => (
             <li key={c.name}>
-              <button type="button" aria-pressed={c.name === columnName} onClick={() => setColumnName(c.name)}>
+              <button type="button" aria-pressed={c.name === columnName} onClick={() => setColumnName(c.name)}
+                className="w-full rounded-md px-2 py-1.5 text-left text-xs break-words hover:bg-muted aria-pressed:bg-primary/15 aria-pressed:font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                 {prettyColumn(c.name)}
               </button>
             </li>
           ))}
-          {matches.length === 0 && <li className="muted">No measurement matches “{query}”.</li>}
+          {matches.length === 0 && <li className="p-2 text-xs text-muted-foreground">No measurement matches “{query}”.</li>}
         </ul>
         {column && (
-          <div className="chart-card">
-            <h2>{prettyColumn(column.name)}</h2>
-            <p className="muted">{table.name}, all image sets</p>
-            <dl className="mini-stats">
-              <div><dt>{unit}</dt><dd>{column.n.toLocaleString()}</dd></div>
-              <div><dt>Mean</dt><dd>{formatNumber(column.mean)}</dd></div>
-              <div><dt>Min</dt><dd>{formatNumber(column.min)}</dd></div>
-              <div><dt>Max</dt><dd>{formatNumber(column.max)}</dd></div>
+          <Card className="min-w-0 gap-0 px-5.5">
+            <h2 className="text-base font-semibold">{prettyColumn(column.name)}</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">{table.name}, all image sets</p>
+            <dl className="mt-4 mb-2.5 flex flex-wrap gap-x-7 gap-y-2">
+              {[[unit, column.n.toLocaleString()], ['Mean', formatNumber(column.mean)], ['Min', formatNumber(column.min)], ['Max', formatNumber(column.max)]].map(([k, v]) => (
+                <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>
+              ))}
             </dl>
             <Histogram column={column} unit={unit} />
-            <p className="muted small">Every {unit.replace(/s$/, '')} in the run, in {column.bins.length} equal bins. The full values are in <a href={table.file} download>{table.file.split('/').pop()}</a>.</p>
-          </div>
+            <p className="mt-2 text-xs text-muted-foreground">Every {unit.replace(/s$/, '')} in the run, in {column.bins.length} equal bins. The full values are in <FileLink inline href={table.file}>{table.file.split('/').pop()}</FileLink>.</p>
+          </Card>
         )}
       </div>
     </section>
   );
 }
 
+function FileRow({ href, label, note }: { href: string; label: string; note: string }) {
+  return (
+    <li className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <FileLink href={href}><DownloadIcon aria-hidden="true" />{label}</FileLink>
+      <span className="text-xs text-muted-foreground">{note}</span>
+    </li>
+  );
+}
+
 function DownloadsView({ data }: { data: Results }) {
   return (
-    <section className="downloads">
-      <h2>Merged tables</h2>
-      <ul>
+    <section>
+      <FilesNote />
+      <h2 className="mb-2 font-semibold">Merged tables</h2>
+      <ul className="grid gap-2">
         {data.tables.map((t) => (
-          <li key={t.name}><a href={t.file} download><DownloadIcon aria-hidden="true" />{t.file.replace(/^tables\//, '')}</a>
-            <span className="muted">{t.rows.toLocaleString()} rows · {t.columns.length} numeric columns</span></li>
+          <FileRow key={t.name} href={t.file} label={t.file.replace(/^tables\//, '')}
+            note={`${t.rows.toLocaleString()} rows · ${t.columns.length} numeric columns`} />
         ))}
-        {data.experiment && <li><a href={data.experiment} download><DownloadIcon aria-hidden="true" />Experiment.csv</a><span className="muted">pipeline settings and run info</span></li>}
+        {data.experiment && <FileRow href={data.experiment} label="Experiment.csv" note="pipeline settings and run info" />}
       </ul>
-      <h2>Pipeline</h2>
-      <ul>
-        <li><a href={`pipeline/${data.pipeline}`} download><DownloadIcon aria-hidden="true" />{data.pipeline}</a><span className="muted">open in CellProfiler to reproduce</span></li>
+      <h2 className="mt-5 mb-2 font-semibold">Pipeline</h2>
+      <ul className="grid gap-2">
+        <FileRow href={`pipeline/${data.pipeline}`} label={data.pipeline} note="open in CellProfiler to reproduce" />
       </ul>
-      <p className="muted small">Saved images are in <code>outputs/</code> and CellProfiler logs in <code>logs/</code> in this dataset.</p>
+      <p className="mt-5 text-xs text-muted-foreground">
+        Saved images are in <code className="font-mono">data/outputs/</code> and CellProfiler logs in <code className="font-mono">data/logs/</code> in this dataset.
+      </p>
     </section>
   );
 }
@@ -201,8 +217,6 @@ function DownloadsView({ data }: { data: Results }) {
 export function App() {
   const [data, setData] = useState<Results>();
   const [error, setError] = useState<string>();
-  const [tab, setTab] = useState<Tab>('images');
-  const [theme, toggleTheme] = useTheme();
 
   useEffect(() => {
     fetch('data.json')
@@ -212,35 +226,29 @@ export function App() {
   }, []);
 
   return (
-    <main>
-      <header className="top">
-        <div>
-          <p className="eyebrow">CellProfiler{data?.run.CellProfiler ? ` ${data.run.CellProfiler}` : ''}{data?.pipeline ? ` · ${data.pipeline}` : ''}</p>
-          <h1>{data?.title ?? 'CellProfiler results'}</h1>
-        </div>
-        <button type="button" className="icon-button" onClick={toggleTheme}
-          aria-label={`Theme: ${theme}. Switch to ${theme === 'dark' ? 'light' : 'dark'}.`}
-          title={theme === 'dark' ? 'Dark. Click for light.' : 'Light. Click for dark.'}>
-          {theme === 'dark' ? <MoonIcon aria-hidden="true" /> : <SunIcon aria-hidden="true" />}
-        </button>
-      </header>
-      {error && <p className="error" role="alert">{error}</p>}
-      {!data && !error && <p className="muted" role="status">Loading results…</p>}
+    <Page>
+      <PageHeader
+        eyebrow={<>CellProfiler{data?.run.CellProfiler ? ` ${data.run.CellProfiler}` : ''}{data?.pipeline ? ` · ${data.pipeline}` : ''}</>}
+        title={data?.title ?? 'CellProfiler results'} />
+      {!data && <Status error={error} />}
       {data && (
         <>
-          <StatTiles data={data} />
-          <nav className="tabs" role="tablist" aria-label="Views">
-            {(['images', 'measurements', 'downloads'] as Tab[]).map((t) => (
-              <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
-                {t[0]!.toUpperCase() + t.slice(1)}
-              </button>
-            ))}
-          </nav>
-          {tab === 'images' && <ImagesView data={data} />}
-          {tab === 'measurements' && <MeasurementsView data={data} />}
-          {tab === 'downloads' && <DownloadsView data={data} />}
+          <Stats items={[
+            { label: 'Image sets', value: data.imageSets.toLocaleString() },
+            ...data.tables.filter((t) => t.name !== 'Image').map((t) => ({ label: t.name, value: t.rows.toLocaleString() })),
+          ]} />
+          <Tabs defaultValue="images" className="mt-5 gap-4">
+            <TabsList variant="line">
+              <TabsTrigger value="images">Images</TabsTrigger>
+              <TabsTrigger value="measurements">Measurements</TabsTrigger>
+              <TabsTrigger value="downloads">Downloads</TabsTrigger>
+            </TabsList>
+            <TabsContent value="images"><ImagesView data={data} /></TabsContent>
+            <TabsContent value="measurements"><MeasurementsView data={data} /></TabsContent>
+            <TabsContent value="downloads"><DownloadsView data={data} /></TabsContent>
+          </Tabs>
         </>
       )}
-    </main>
+    </Page>
   );
 }

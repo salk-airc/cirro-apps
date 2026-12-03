@@ -11,7 +11,7 @@ export function PartAccuracy({ parts }: { parts: PartScore[] }) {
     <figure className="part-acc">
       <figcaption>
         <strong>Accuracy by body part</strong>
-        <span className="muted"> · share of validation points placed close to the label (mPCK). Worst first.</span>
+        <span className="text-muted-foreground"> · share of validation points placed close to the label (mPCK). Worst first.</span>
       </figcaption>
       <ol>
         {rows.map((p) => (

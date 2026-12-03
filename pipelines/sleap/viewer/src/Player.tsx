@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayIcon } from 'lucide-react';
+import { Button } from '@salk-airc/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@salk-airc/ui/select';
 import { trackColor } from './colors';
 import type { Poses } from './types';
 
@@ -169,7 +171,7 @@ export function Player({ poses, src, hidden, showLabels, showNodes, minScore }: 
   const clock = `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, '0')}`;
 
   return (
-    <div className="player">
+    <div className="min-w-0">
       <div className="stage" style={{ aspectRatio: `${meta.width} / ${meta.height}` }}>
         <video ref={video} src={src} playsInline muted preload="auto"
           onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
@@ -178,22 +180,26 @@ export function Player({ poses, src, hidden, showLabels, showNodes, minScore }: 
           onClick={toggle} />
         <canvas ref={canvas} aria-hidden="true" />
       </div>
-      <div className="controls">
-        <button type="button" className="icon-button" onClick={() => seek(frame - 1)} aria-label="Previous frame" title="Previous frame (←)">
+      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="icon" onClick={() => seek(frame - 1)} aria-label="Previous frame" title="Previous frame (←)">
           <ChevronLeftIcon aria-hidden="true" />
-        </button>
-        <button type="button" className="icon-button primary" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'} title={playing ? 'Pause (space)' : 'Play (space)'}>
+        </Button>
+        <Button size="icon" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'} title={playing ? 'Pause (space)' : 'Play (space)'}>
           {playing ? <PauseIcon aria-hidden="true" /> : <PlayIcon aria-hidden="true" />}
-        </button>
-        <button type="button" className="icon-button" onClick={() => seek(frame + 1)} aria-label="Next frame" title="Next frame (→)">
+        </Button>
+        <Button variant="outline" size="icon" onClick={() => seek(frame + 1)} aria-label="Next frame" title="Next frame (→)">
           <ChevronRightIcon aria-hidden="true" />
-        </button>
-        <input className="scrub" type="range" min={0} max={meta.frames - 1} value={frame}
+        </Button>
+        <input className="min-w-0 flex-[1_1_200px] accent-primary" type="range" min={0} max={meta.frames - 1} value={frame}
           aria-label="Frame" onChange={(e) => seek(Number(e.target.value))} />
-        <span className="frame-readout">{clock} · frame {frame.toLocaleString()} / {(meta.frames - 1).toLocaleString()}</span>
-        <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))} aria-label="Playback speed">
-          {SPEEDS.map((s) => <option key={s} value={s}>{s}×</option>)}
-        </select>
+        <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">{clock} · frame {frame.toLocaleString()} / {(meta.frames - 1).toLocaleString()}</span>
+        <Select value={speed} onValueChange={(v) => { if (v !== null) setSpeed(v); }}
+          items={SPEEDS.map((s) => ({ value: s, label: `${s}×` }))}>
+          <SelectTrigger aria-label="Playback speed" className="tabular-nums"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {SPEEDS.map((s) => <SelectItem key={s} value={s}>{s}×</SelectItem>)}
+          </SelectContent>
+        </Select>
       </div>
       <div className="timeline" onPointerDown={seekFromTimeline} role="slider" tabIndex={0}
         aria-label="Track presence over time; click to jump" aria-valuemin={0} aria-valuemax={meta.frames - 1} aria-valuenow={frame}

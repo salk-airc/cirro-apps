@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ImageDownIcon } from 'lucide-react';
+import { Button } from '@salk-airc/ui/button';
+import { ImageDialog, saveImage as savePng } from '../cirro';
+import { Legend } from './Legend';
 import { getPae } from '../api';
 import type { PaePoint } from './paeSelection';
 
@@ -47,6 +50,7 @@ export function PaePlot({ jobId, rank, selection, onSelect }: {
   const [data, setData] = useState<{ pae: number[][]; maxPae: number }>();
   const [error, setError] = useState<string>();
   const [hover, setHover] = useState<PaePoint>();
+  const [shown, setShown] = useState<{ src: string; name: string }>();
   const point = selection ?? hover;
 
   useEffect(() => {
@@ -115,7 +119,7 @@ export function PaePlot({ jobId, rank, selection, onSelect }: {
     const plotSize = 1700;
     const left = 210;
     const top = 110;
-    const font = getComputedStyle(document.documentElement).getPropertyValue('--sans');
+    const font = getComputedStyle(document.body).fontFamily;
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, output.width, output.height);
     drawMatrix(context, data, plotSize, left, top);
@@ -144,28 +148,26 @@ export function PaePlot({ jobId, rank, selection, onSelect }: {
     context.textAlign = 'left';
     context.fillText('0 Å', barLeft + 78, top + 28);
     context.fillText(`${data.maxPae.toFixed(1)} Å`, barLeft + 78, top + plotSize);
-    const link = document.createElement('a');
-    link.href = output.toDataURL('image/png');
-    link.download = `${jobId}-rank-${rank}-pae.png`;
-    link.click();
+    savePng(output.toDataURL('image/png'), `${jobId}-rank-${rank}-pae.png`, setShown);
   };
 
   return (
-    <section className="pae-panel" aria-labelledby="pae-heading">
-      <div className="panel-heading">
+    <section className="min-w-0" aria-labelledby="pae-heading">
+      {shown && <ImageDialog {...shown} onClose={() => setShown(undefined)} />}
+      <div className="mb-3 flex min-h-14 items-start justify-between gap-4">
         <div>
-          <h2 id="pae-heading">Predicted aligned error</h2>
-          <p>Uncertainty in the relative placement of two residues. Lower values mean greater confidence.</p>
+          <h2 id="pae-heading" className="text-base font-semibold">Predicted aligned error</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">Uncertainty in the relative placement of two residues. Lower values mean greater confidence.</p>
         </div>
-        <button className="quiet-button icon-button" type="button" disabled={!data} onClick={saveImage}
+        <Button variant="ghost" size="icon-sm" disabled={!data} onClick={saveImage}
           aria-label="Save PAE matrix as PNG" title="Save PNG">
           <ImageDownIcon aria-hidden="true" />
-        </button>
+        </Button>
       </div>
-      <div className="pae-wrap">
+      <div className="relative">
         <canvas
           ref={canvas}
-          className="pae-canvas"
+          className="pae-canvas border bg-card outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           role="img"
           tabIndex={data ? 0 : -1}
           onPointerDown={(event) => {
@@ -197,31 +199,32 @@ export function PaePlot({ jobId, rank, selection, onSelect }: {
           </svg>
         )}
         {data && (
-          <output className="pae-readout" aria-live="polite">
+          <output aria-live="polite"
+            className="pointer-events-none absolute top-2.5 right-2.5 rounded-md border bg-card/90 px-1.5 py-1 text-xs tabular-nums text-foreground">
             {point ? `${point.y + 1} → ${point.x + 1}: ${point.value.toFixed(1)} Å` : 'Select a cell'}
           </output>
         )}
       </div>
       {data && <>
-        <div className="pae-axis-labels"><span>Rows: aligned residue</span><span>Columns: scored residue</span></div>
-        <div className="pae-selection-tools">
-          <p className="pae-guidance" id="pae-instructions">Click or tap to highlight two residues in the structure. Arrow keys move the selection.</p>
-          <button className="topbar-link" type="button" disabled={!selection} onClick={() => {
+        <div className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <span>Rows: aligned residue</span><span>Columns: scored residue</span>
+        </div>
+        <div className="mt-2 flex items-center gap-3">
+          <p className="flex-1 text-xs text-muted-foreground" id="pae-instructions">Click or tap to highlight two residues in the structure. Arrow keys move the selection.</p>
+          <Button variant="outline" size="xs" disabled={!selection} onClick={() => {
             setHover(undefined);
             onSelect(undefined);
-          }}>Clear selection</button>
+          }}>Clear selection</Button>
         </div>
-        <p className="pae-guidance">The value is expected positional error, not the distance between the residues.</p>
+        <p className="mt-2 text-xs text-muted-foreground">The value is expected positional error, not the distance between the residues.</p>
+        <Legend label="PAE color scale" items={[
+          { key: 'low', color: cssColor(0, data.maxPae), label: '0 Å · more certain' },
+          { key: 'mid', color: cssColor(data.maxPae / 2, data.maxPae), label: `${(data.maxPae / 2).toFixed(1)} Å` },
+          { key: 'high', color: cssColor(data.maxPae, data.maxPae), label: `${data.maxPae.toFixed(1)} Å · less certain` },
+        ]} />
       </>}
-      {data && (
-        <div className="plddt-legend" aria-label="PAE color scale">
-          <span><i style={{ background: cssColor(0, data.maxPae) }} />0 Å · more certain</span>
-          <span><i style={{ background: cssColor(data.maxPae / 2, data.maxPae) }} />{(data.maxPae / 2).toFixed(1)} Å</span>
-          <span><i style={{ background: cssColor(data.maxPae, data.maxPae) }} />{data.maxPae.toFixed(1)} Å · less certain</span>
-        </div>
-      )}
-      {!data && !error && <p className="viewer-status" role="status">Loading PAE…</p>}
-      {error && <p className="jobs-error" role="alert">{error}</p>}
+      {!data && !error && <p className="mt-3 text-sm text-muted-foreground" role="status">Loading PAE…</p>}
+      {error && <p className="mt-3 text-sm text-destructive" role="alert">{error}</p>}
     </section>
   );
 }
