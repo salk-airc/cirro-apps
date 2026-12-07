@@ -1,0 +1,16 @@
+{
+  "perturbations": "$.dataset.params.input.perturbations",
+  "controls": "$.dataset.params.input.controls",
+  "outdir": "$.dataset.dataPath",
+  "decoder": "$.dataset.params.prediction.decoder",
+  "groupby": "$.dataset.params.prediction.groupby",
+  "samples": "$.dataset.params.prediction.samples",
+  "title": "$.dataset.params.prediction.title",
+  "gene_column": "$.dataset.params.advanced.gene_column",
+  "layer": "$.dataset.params.advanced.layer",
+  "target_sum": "$.dataset.params.advanced.target_sum",
+  "max_new_tokens": "$.dataset.params.advanced.max_new_tokens",
+  "precision": "$.dataset.params.advanced.precision",
+  "max_jobs": "$.dataset.params.advanced.max_jobs",
+  "revision": "$.dataset.params.advanced.revision"
+}

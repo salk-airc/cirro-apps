@@ -1,0 +1,20 @@
+@import "tailwindcss";
+/* The salk.sh sites' look (github.com/salk-airc/salk-ui): AIRC colors, Geist, radii, focus rings,
+   and the components imported from @salk-airc/ui. Only the charts are styled here; their color
+   ramps are in charts.tsx. */
+@import "@salk-airc/ui/theme.css";
+
+.lfc-bars { width: 100%; max-width: 560px; height: auto; }
+.lfc-bars .gene, .compare .gene { font-size: 11px; fill: var(--foreground); }
+.compare .gene { fill: var(--muted-foreground); }
+.compare .gene.active { fill: var(--foreground); font-weight: 600; }
+.compare .selected { fill: none; stroke: var(--foreground); stroke-width: 1.5; pointer-events: none; }
+.lfc-bars .value { font-size: 10px; fill: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.lfc-bars .zero { stroke: var(--border); }
+.lfc-bars .axis-label { font-size: 11px; fill: var(--muted-foreground); }
+.gene-list { font-size: 0.8rem; line-height: 1.6; word-spacing: 0.25em; }
+.raw { margin-top: 6px; max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 0.75rem; padding: 8px 10px; border-radius: 6px; background: var(--muted); }
+.readout { min-height: 22px; margin: 10px 0 6px; font-size: 0.82rem; font-variant-numeric: tabular-nums; color: var(--muted-foreground); }
+.readout strong { color: var(--foreground); }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.legend-bar { width: min(260px, 50vw); height: 10px; border-radius: 4px; }
