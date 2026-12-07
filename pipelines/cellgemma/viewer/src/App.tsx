@@ -111,6 +111,34 @@ function PredictionView({ pred, theme }: { pred: Prediction; theme: 'light' | 'd
   );
 }
 
+/** The run's settings as a two-column table, styled like the predictions table. */
+function SettingsTable({ settings }: { settings: Index['settings'] }) {
+  const rows = Object.entries(settings).filter(([, v]) => v !== null && v !== '');
+  return (
+    <Card className="mt-4.5 min-w-0 gap-0 px-5.5">
+      <h2 className="mb-2 text-base font-semibold tracking-tight">Run settings</h2>
+      <div className="overflow-hidden rounded-lg border">
+        <Table className="tabular-nums">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="w-56 px-3 text-muted-foreground">Setting</TableHead>
+              <TableHead className="px-3 text-muted-foreground">Value</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map(([k, v]) => (
+              <TableRow key={k} className="hover:bg-transparent">
+                <TableCell className="px-3 text-muted-foreground">{k}</TableCell>
+                <TableCell className="px-3 font-medium break-all whitespace-normal">{v}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </Card>
+  );
+}
+
 function FileRow({ href, label, note }: { href: string; label: string; note: string }) {
   return (
     <li className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -155,11 +183,7 @@ export function App() {
             <span>Model predictions, not measurements: research use only, to rank hypotheses for the bench. Each value is the
               predicted change in log1p expression of a pseudobulk control (all its cells summed), not of single cells.</span>
           </p>
-          <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5 text-xs">
-            {Object.entries(index.settings).filter(([, v]) => v !== null && v !== '').map(([k, v]) => (
-              <div key={k}><dt className="text-muted-foreground">{k}</dt><dd className="tabular-nums">{v}</dd></div>
-            ))}
-          </dl>
+          <SettingsTable settings={index.settings} />
           {index.warnings.map((w) => <p key={w} role="alert" className="mt-2 text-sm text-destructive">{w}</p>)}
 
           <div className="mt-5 max-h-[340px] overflow-auto rounded-lg border bg-card [&>[data-slot=table-container]]:overflow-visible">
