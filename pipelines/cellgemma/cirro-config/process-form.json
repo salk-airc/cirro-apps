@@ -1,0 +1,149 @@
+{
+  "ui": {},
+  "form": {
+    "type": "object",
+    "properties": {
+      "input": {
+        "type": "object",
+        "title": "Inputs",
+        "properties": {
+          "perturbations": {
+            "type": "string",
+            "format": "file-path",
+            "title": "Perturbations (CSV)",
+            "pattern": "\\.(csv|CSV)$",
+            "description": "One perturbation per row. Columns: name (drug or gene symbol; join genes with + for combinations), type (drug, knockdown, cytokine, treatment, text), smiles and concentration (drugs, e.g. 0.5 uM), text (type text). See the pipeline README."
+          },
+          "controls": {
+            "type": "string",
+            "format": "file-path",
+            "title": "Control cells (.h5ad, optional)",
+            "pattern": "\\.h5ad$",
+            "description": "Unperturbed human cells with raw counts and gene symbols. Leave empty to use the model's sample cells (tahoe: A549, k562: K562)."
+          }
+        },
+        "required": [
+          "perturbations"
+        ]
+      },
+      "prediction": {
+        "type": "object",
+        "title": "Prediction",
+        "properties": {
+          "decoder": {
+            "type": "string",
+            "title": "Decoder (closest training dataset)",
+            "enum": [
+              "tahoe",
+              "l1000",
+              "emeraldbay",
+              "sciplex",
+              "k562",
+              "hepg2",
+              "jurkat",
+              "rpe1",
+              "vcc",
+              "norman",
+              "parse",
+              "dong",
+              "tisch"
+            ],
+            "enumNames": [
+              "tahoe — drugs, 50 cancer cell lines (single-cell)",
+              "l1000 — drugs, bulk L1000 profiles",
+              "emeraldbay — targeted drugs and combinations, cancer lines",
+              "sciplex — drugs, A549/K562/MCF7",
+              "k562 — CRISPRi knockdowns, K562",
+              "hepg2 — CRISPRi knockdowns, HepG2",
+              "jurkat — CRISPRi knockdowns, Jurkat",
+              "rpe1 — CRISPRi knockdowns, RPE1",
+              "vcc — CRISPR knockdowns, human ES cells",
+              "norman — CRISPRa single and pairs, K562",
+              "parse — cytokines, PBMCs (Parse 10M)",
+              "dong — cytokines, PBMC subsets",
+              "tisch — clinical treatments, tumor microenvironment"
+            ],
+            "default": "tahoe",
+            "description": "Pick the dataset closest to your assay and cells. Decoders do not transfer across assays with different normalization (bulk vs single-cell)."
+          },
+          "groupby": {
+            "type": "string",
+            "title": "Group controls by (obs column)",
+            "default": "",
+            "description": "One control per value of this .h5ad obs column, such as cell_line or donor. Empty: all cells are one control."
+          },
+          "samples": {
+            "type": "integer",
+            "title": "Samples per prediction",
+            "default": 1,
+            "minimum": 1,
+            "maximum": 10,
+            "description": "The model samples its gene list; several samples are averaged and give a spread per gene. Each sample adds GPU time."
+          },
+          "title": {
+            "type": "string",
+            "title": "Viewer title",
+            "default": "CellGemma predictions",
+            "description": "Title shown at the top of the results viewer"
+          }
+        }
+      },
+      "advanced": {
+        "type": "object",
+        "title": "Advanced",
+        "properties": {
+          "gene_column": {
+            "type": "string",
+            "title": "Gene symbol column (var)",
+            "default": "",
+            "description": "var column with HGNC symbols, e.g. feature_name in CELLxGENE files. Empty: var_names."
+          },
+          "layer": {
+            "type": "string",
+            "title": "Raw counts layer",
+            "default": "",
+            "description": "Layer with raw counts. Empty: X."
+          },
+          "target_sum": {
+            "type": "number",
+            "title": "Normalization total",
+            "default": 10000,
+            "description": "Library-size normalization total before log1p"
+          },
+          "max_new_tokens": {
+            "type": "integer",
+            "title": "Token limit per sample",
+            "default": 8192,
+            "description": "8192 matches the model card's benchmarks. Lower is faster but cuts the ranked gene list short."
+          },
+          "precision": {
+            "type": "string",
+            "title": "Precision",
+            "enum": [
+              "bf16",
+              "4bit"
+            ],
+            "enumNames": [
+              "bf16 (needs a 24 GB GPU)",
+              "4-bit (16 GB GPU, not benchmarked)"
+            ],
+            "default": "bf16",
+            "description": "Model precision on the GPU"
+          },
+          "max_jobs": {
+            "type": "integer",
+            "title": "Most predictions per run",
+            "default": 500,
+            "description": "Limit on controls × perturbations"
+          },
+          "revision": {
+            "type": "string",
+            "title": "Model revision",
+            "default": "6212145e0131d3744171739ea5232afc6aaa7c76",
+            "description": "Hugging Face commit of google/cellgemma-e4b"
+          }
+        }
+      }
+    }
+  }
+}

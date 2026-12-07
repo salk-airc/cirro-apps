@@ -1,0 +1,29 @@
+{
+  "name": "cellgemma-viewer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Static viewer for CellGemma predictions, opened in Cirro with Visualize > Web Viewer.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@salk-airc/ui": "0.1.7",
+    "cn": "0.4.0",
+    "lucide-react": "1.55.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.3",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.1",
+    "typescript": "7.0.2",
+    "vite": "8.2.2"
+  }
+}

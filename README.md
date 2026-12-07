@@ -11,6 +11,7 @@ that let Salk researchers explore and analyze their own data.
 | [`pipelines/sleap-train`](pipelines/sleap-train) | A lab's SLEAP labels package → trained pose model (sleap-nn) with training curves and accuracy per body part | Nextflow pipeline (GPU or CPU) |
 | [`workspaces/sleap`](workspaces/sleap) | The SLEAP desktop app in the browser (noVNC) for labeling and proofreading, no install | Workspace image |
 | [`pipelines/cellprofiler`](pipelines/cellprofiler) | Folders of microscope images + a lab's CellProfiler pipeline → merged per-cell measurements with an image/histogram viewer | Nextflow pipeline |
+| [`pipelines/cellgemma`](pipelines/cellgemma) | Control cells (.h5ad) + drugs, CRISPR knockdowns or cytokines → predicted expression changes ([CellGemma](https://huggingface.co/google/cellgemma-e4b)) with a gene/heatmap viewer | Nextflow pipeline (GPU) |
 | [`pipelines/ddalab`](pipelines/ddalab) | EEG/iEEG recordings → Delay Differential Analysis ([DDALAB](https://github.com/sdraeger/DDALAB)) with a channel × time heatmap viewer | Nextflow pipeline |
 
 ## Layout
