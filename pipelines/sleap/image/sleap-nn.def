@@ -1,0 +1,22 @@
+# PREDICT and EXPORT's tools, installed once instead of every run: sleap-nn (CUDA 12.6 PyTorch,
+# which also runs on CPU), sleap-io, ffmpeg and the GL libraries sleap-nn needs. The versions must
+# match main.nf's sleap_nn_version and sleap_io_version: %environment names them, and the steps
+# skip their own install when they match. Build with Apptainer, no root needed:
+#   apptainer build --fakeroot sleap-nn-0.3.5.sif image/sleap-nn.def
+Bootstrap: docker
+From: python:3.12-bookworm
+
+%environment
+    export SLEAP_NN_VERSION=0.3.5 SLEAP_IO_VERSION=0.9.6
+
+%post
+    export DEBIAN_FRONTEND=noninteractive UV_NO_CACHE=1
+    apt-get update -qq
+    apt-get install -y -qq --no-install-recommends libegl1 libgl1 ffmpeg procps > /dev/null
+    rm -rf /var/lib/apt/lists/*
+    pip install --quiet --no-cache-dir --root-user-action=ignore uv==0.9.26
+    UV_TOOL_DIR=/opt/uv-tools UV_TOOL_BIN_DIR=/usr/local/bin uv tool install sleap-nn==0.3.5 --torch-backend cu126
+    pip install --quiet --no-cache-dir --root-user-action=ignore sleap-io==0.9.6
+
+%test
+    sleap-nn --help > /dev/null && python3 -c "import sleap_io; print(sleap_io.__version__)"

@@ -25,6 +25,7 @@ params.gpu            = true
 params.title          = 'SLEAP pose tracking'
 params.sleap_nn_version = '0.3.5'
 params.sleap_io_version = '0.9.6'
+params.image          = null          // a prebuilt image (image/sleap-nn.def) for PREDICT and EXPORT
 
 def flag(v) { v.toString().toLowerCase() in ['true', '1', 'yes'] }
 
@@ -37,7 +38,7 @@ def isVideo(String name) {
 process PREDICT {
     tag "${name}"
     label(params.gpu.toString().toLowerCase() in ['true', '1', 'yes'] ? 'process_gpu' : 'process_cpu')
-    container 'python:3.12-bookworm'
+    container params.image ?: 'python:3.12-bookworm'
     cpus 8
     memory '30 GB'
     time '24h'
@@ -56,10 +57,13 @@ process PREDICT {
     def tracking = flag(params.tracking) ? "-t --tracker ${params.tracker}" : ''
     def maxInstances = params.max_instances as int > 0 ? "-n ${params.max_instances}" : ''
     """
-    apt-get update -qq && apt-get install -y -qq --no-install-recommends libegl1 libgl1 > /dev/null
-    pip install --quiet --root-user-action=ignore --disable-pip-version-check 'uv==0.9.26'
-    export UV_TOOL_BIN_DIR=/usr/local/bin
-    uv tool install --quiet 'sleap-nn==${params.sleap_nn_version}' --torch-backend ${backend}
+    # A prebuilt image (image/sleap-nn.def) already has this version; the stock image installs it.
+    if [ "\${SLEAP_NN_VERSION:-}" != '${params.sleap_nn_version}' ]; then
+        apt-get update -qq && apt-get install -y -qq --no-install-recommends libegl1 libgl1 > /dev/null
+        pip install --quiet --root-user-action=ignore --disable-pip-version-check 'uv==0.9.26'
+        export UV_TOOL_BIN_DIR=/usr/local/bin
+        uv tool install --quiet 'sleap-nn==${params.sleap_nn_version}' --torch-backend ${backend}
+    fi
     if [ "${device}" = cuda ]; then nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true; fi
     sleap-nn predict --data_path ${video} ${modelArgs} -o ${name}.predictions.slp \\
         --device ${device} --batch_size ${params.batch_size} ${tracking} ${maxInstances}
@@ -69,7 +73,7 @@ process PREDICT {
 
 process EXPORT {
     tag "${name}"
-    container 'python:3.12-bookworm'
+    container params.image ?: 'python:3.12-bookworm'
     cpus 2
     memory '8 GB'
 
@@ -83,8 +87,10 @@ process EXPORT {
 
     script:
     """
-    apt-get update -qq && apt-get install -y -qq --no-install-recommends ffmpeg > /dev/null
-    pip install --quiet --root-user-action=ignore --disable-pip-version-check 'sleap-io==${params.sleap_io_version}'
+    if [ "\${SLEAP_IO_VERSION:-}" != '${params.sleap_io_version}' ]; then
+        apt-get update -qq && apt-get install -y -qq --no-install-recommends ffmpeg > /dev/null
+        pip install --quiet --root-user-action=ignore --disable-pip-version-check 'sleap-io==${params.sleap_io_version}'
+    fi
     mkdir -p videos/${name}
     read fps width < <(bash ${preview_script} ${video} videos/${name}/preview.mp4)
     python3 ${export_script} ${predictions} --name ${q(name)} --out videos/${name} --fps "\$fps" --preview-width "\$width"
