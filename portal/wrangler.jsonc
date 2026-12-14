@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cirro-portal",
+  // Salk AIRC Cloudflare account (owns salk.dev).
+  "account_id": "dc0bf18f32cb89bb9dbcc59e2848324b",
+  "routes": [{ "pattern": "apps.salk.dev", "custom_domain": true }],
+  "workers_dev": false,
+  "compatibility_date": "2026-12-01",
+  // Static files only. Unknown paths load the app, which routes them itself.
+  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" }
+}

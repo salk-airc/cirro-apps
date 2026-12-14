@@ -6,7 +6,7 @@
   "executor": "INGEST",
   "documentationUrl": null,
   "fileRequirementsMessage": "Upload one or more recordings as .edf, .bdf, .vhdr (with its .eeg and .vmrk), .dda, .csv or .txt. Each recording is one sample.",
-  "childProcessIds": [],
+  "childProcessIds": ["salk-airc-ddalab"],
   "parentProcessIds": [],
   "linkedProjectIds": [
     "f62ada84-49d8-4aa7-b48a-bf7f663005b0"

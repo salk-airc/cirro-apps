@@ -1,0 +1,9 @@
+{
+  "app": "cirro-portal",
+  "scope": "global",
+  "required": [
+    { "permission": "VIEW_PROJECT", "reason": "List the projects the signed-in user belongs to" },
+    { "permission": "VIEW_DATASET", "reason": "List each project's datasets, to show which apps have data for the user" }
+  ],
+  "optional": []
+}

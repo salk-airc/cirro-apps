@@ -1,0 +1,4 @@
+@import "tailwindcss";
+/* The salk.sh sites' look (github.com/salk-airc/salk-ui): AIRC colors, Geist, radii, focus rings,
+   and the components imported from @salk-airc/ui. */
+@import "@salk-airc/ui/theme.css";
