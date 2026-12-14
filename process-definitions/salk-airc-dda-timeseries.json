@@ -1,0 +1,71 @@
+{
+  "id": "salk-airc-dda-timeseries",
+  "name": "DDA Time Series",
+  "description": "Time-series recordings for Delay Differential Analysis (DDA) in DDALAB: EDF/BDF, BrainVision (.vhdr), DDA (.dda), or delimited text (.csv, .txt) with one column per channel. From the Salk AIRC.",
+  "dataType": "DDA Time Series",
+  "executor": "INGEST",
+  "documentationUrl": null,
+  "fileRequirementsMessage": "Upload one or more recordings as .edf, .bdf, .vhdr (with its .eeg and .vmrk), .dda, .csv or .txt. Each recording is one sample.",
+  "childProcessIds": [],
+  "parentProcessIds": [],
+  "linkedProjectIds": [
+    "f62ada84-49d8-4aa7-b48a-bf7f663005b0"
+  ],
+  "isTenantWide": false,
+  "fileMappingRules": [
+    {
+      "description": "Time-series recordings",
+      "min": 1,
+      "isSample": true,
+      "fileNamePatterns": [
+        {
+          "exampleName": "subject01.edf",
+          "description": "European Data Format (EDF/EDF+)",
+          "sampleMatchingPattern": "(.*/)?(?<sampleName>[^/]+)\\.(edf|EDF)"
+        },
+        {
+          "exampleName": "subject01.bdf",
+          "description": "BioSemi Data Format (BDF)",
+          "sampleMatchingPattern": "(.*/)?(?<sampleName>[^/]+)\\.(bdf|BDF)"
+        },
+        {
+          "exampleName": "subject01.vhdr",
+          "description": "BrainVision header",
+          "sampleMatchingPattern": "(.*/)?(?<sampleName>[^/]+)\\.(vhdr|VHDR)"
+        },
+        {
+          "exampleName": "subject01.dda",
+          "description": "DDA file",
+          "sampleMatchingPattern": "(.*/)?(?<sampleName>[^/]+)\\.(dda|DDA)"
+        },
+        {
+          "exampleName": "subject01.csv",
+          "description": "Comma-separated values, one column per channel",
+          "sampleMatchingPattern": "(.*/)?(?<sampleName>[^/]+)\\.(csv|CSV)"
+        },
+        {
+          "exampleName": "subject01.txt",
+          "description": "Whitespace-delimited text, one column per channel",
+          "sampleMatchingPattern": "(.*/)?(?<sampleName>[^/]+)\\.(txt|TXT)"
+        }
+      ]
+    },
+    {
+      "description": "BrainVision data and marker files (optional)",
+      "min": 0,
+      "isSample": false,
+      "fileNamePatterns": [
+        {
+          "exampleName": "subject01.eeg",
+          "description": "BrainVision binary data",
+          "sampleMatchingPattern": "(.*/)?(?<sampleName>[^/]+)\\.(eeg|EEG)"
+        },
+        {
+          "exampleName": "subject01.vmrk",
+          "description": "BrainVision markers",
+          "sampleMatchingPattern": "(.*/)?(?<sampleName>[^/]+)\\.(vmrk|VMRK)"
+        }
+      ]
+    }
+  ]
+}
