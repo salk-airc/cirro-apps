@@ -6,7 +6,7 @@
   "executor": "INGEST",
   "documentationUrl": "https://sleap.ai",
   "fileRequirementsMessage": "Upload one or more SLEAP files (.slp or .pkg.slp). Source videos (.mp4, .avi) may be included alongside them.",
-  "childProcessIds": [],
+  "childProcessIds": ["salk-airc-sleap-train"],
   "parentProcessIds": [],
   "linkedProjectIds": ["f62ada84-49d8-4aa7-b48a-bf7f663005b0"],
   "isTenantWide": false,
