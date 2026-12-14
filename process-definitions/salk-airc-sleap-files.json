@@ -1,0 +1,39 @@
+{
+  "id": "salk-airc-sleap-files",
+  "name": "SLEAP Pose Tracking",
+  "description": "SLEAP pose-estimation files (.slp): labeled training data, packaged datasets (.pkg.slp) or predictions, optionally with the source videos. From the Salk AIRC.",
+  "dataType": "SLEAP Pose Tracking",
+  "executor": "INGEST",
+  "documentationUrl": "https://sleap.ai",
+  "fileRequirementsMessage": "Upload one or more SLEAP files (.slp or .pkg.slp). Source videos (.mp4, .avi) may be included alongside them.",
+  "childProcessIds": [],
+  "parentProcessIds": [],
+  "linkedProjectIds": ["f62ada84-49d8-4aa7-b48a-bf7f663005b0"],
+  "isTenantWide": false,
+  "fileMappingRules": [
+    {
+      "description": "SLEAP files",
+      "min": 1,
+      "isSample": true,
+      "fileNamePatterns": [
+        {
+          "exampleName": "mouse01.predictions.slp",
+          "description": "SLEAP labels or predictions",
+          "sampleMatchingPattern": "(.*/)?(?<sampleName>[^/]+?)(\\.pkg)?\\.slp"
+        }
+      ]
+    },
+    {
+      "description": "Source videos (optional)",
+      "min": 0,
+      "isSample": false,
+      "fileNamePatterns": [
+        {
+          "exampleName": "mouse01.mp4",
+          "description": "Video",
+          "sampleMatchingPattern": "(.*/)?(?<sampleName>[^/]+)\\.(mp4|MP4|avi|AVI|mov|MOV)"
+        }
+      ]
+    }
+  ]
+}
