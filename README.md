@@ -1,57 +1,42 @@
 # cirro-apps
 
-Tools the Salk AIRC builds for [Cirro](https://salk.cirro.bio): pipelines, workspace images and apps
-that let Salk researchers explore and analyze their own data.
+Pipelines, workspace images and a portal that Salk AIRC builds for [Cirro](https://salk.cirro.bio), so Salk researchers can analyze and explore their own data there.
 
-| Path | What | Kind |
-|---|---|---|
-| [`pipelines/spatialscape`](pipelines/spatialscape) | 10x Xenium sections → interactive [spatialscape](https://github.com/MicTott/spatialscape) browser | Nextflow pipeline |
-| [`pipelines/colabfold`](pipelines/colabfold) | Protein FASTA → AlphaFold2 structures (ColabFold) with an interactive pLDDT/PAE viewer | Nextflow pipeline (GPU) |
-| [`pipelines/sleap`](pipelines/sleap) | Videos + a lab's trained SLEAP model → tracked poses (sleap-nn) with a video/skeleton viewer | Nextflow pipeline (GPU or CPU) |
-| [`pipelines/sleap-train`](pipelines/sleap-train) | A lab's SLEAP labels package → trained pose model (sleap-nn) with training curves and accuracy per body part | Nextflow pipeline (GPU or CPU) |
-| [`workspaces/sleap`](workspaces/sleap) | The SLEAP desktop app in the browser (noVNC) for labeling and proofreading, no install | Workspace image |
-| [`pipelines/cellprofiler`](pipelines/cellprofiler) | Folders of microscope images + a lab's CellProfiler pipeline → merged per-cell measurements with an image/histogram viewer | Nextflow pipeline |
-| [`pipelines/cellgemma`](pipelines/cellgemma) | Control cells (.h5ad) + drugs, CRISPR knockdowns or cytokines → predicted expression changes ([CellGemma](https://huggingface.co/google/cellgemma-e4b)) with a gene/heatmap viewer | Nextflow pipeline (GPU) |
-| [`pipelines/ddalab`](pipelines/ddalab) | EEG/iEEG recordings → Delay Differential Analysis ([DDALAB](https://github.com/sdraeger/DDALAB)) with a channel × time heatmap viewer | Nextflow pipeline |
+| Path | What |
+|---|---|
+| [`pipelines/spatialscape`](pipelines/spatialscape) | 10x Xenium sections to an interactive [spatialscape](https://github.com/MicTott/spatialscape) browser |
+| [`pipelines/colabfold`](pipelines/colabfold) | Protein FASTA to AlphaFold2 structures (ColabFold), with a pLDDT/PAE viewer. GPU |
+| [`pipelines/sleap`](pipelines/sleap) | Videos and a lab's trained SLEAP model to tracked poses (sleap-nn), with a video and skeleton viewer. GPU or CPU |
+| [`pipelines/sleap-train`](pipelines/sleap-train) | A lab's SLEAP labels package to a trained pose model (sleap-nn), with training curves and accuracy per body part. GPU or CPU |
+| [`pipelines/cellprofiler`](pipelines/cellprofiler) | Folders of microscope images and a lab's CellProfiler pipeline to merged per-cell measurements, with an image and histogram viewer |
+| [`pipelines/cellgemma`](pipelines/cellgemma) | Control cells (.h5ad) and drugs, CRISPR knockdowns or cytokines to predicted expression changes ([CellGemma](https://huggingface.co/google/cellgemma-e4b)), with a gene and heatmap viewer. GPU |
+| [`pipelines/ddalab`](pipelines/ddalab) | EEG/iEEG recordings to Delay Differential Analysis ([DDALAB](https://github.com/sdraeger/DDALAB)), with a channel by time heatmap viewer |
+| [`workspaces/sleap`](workspaces/sleap) | The SLEAP desktop app in the browser (noVNC) for labeling and proofreading. CI publishes it as `ghcr.io/salk-airc/sleap-workspace` |
+| [`portal`](portal) | [apps.salk.dev](https://apps.salk.dev): lists these apps and each signed-in user's datasets for them |
+| [`process-definitions`](process-definitions) | Cirro ingest data types (DDA time series, SLEAP files), registered with `register_ingest_types.py` |
 
-## Layout
+Each pipeline has a README for users and a `design-spec.md` with its Cirro contract (inputs, parameters, outputs). `cirro-config/` holds the Cirro form, input map and outputs generated from that spec.
 
-```
-pipelines/<name>/      Nextflow (or WDL) pipeline, runnable outside Cirro too
-  main.nf              entrypoint Cirro runs (pipelines/<name>/main.nf)
-  scripts/             helper scripts, passed into processes as inputs
-  cirro-config/        Cirro form, input map, outputs (generated from design-spec.md)
-  design-spec.md       the pipeline's Cirro contract: inputs, parameters, outputs
-workspaces/<name>/     custom Cirro workspace images (Dockerfile + docs)
-apps/<name>/           OAuth apps that sign in with Cirro
-```
+## Pipelines
 
-Pipelines keep everything they need inside their own folder: containers and resources are set in
-`main.nf`, not a root `nextflow.config`, so many pipelines can share this repo.
+Each pipeline keeps everything it needs in its own folder: Cirro runs `pipelines/<name>/main.nf`, which sets its own containers and resources, and helper scripts in `scripts/` are passed into processes as inputs. Pipelines also run outside Cirro.
 
-Cirro runs pipelines with **Nextflow 25.10.8**. Test with that exact version. `NXF_VER=25.10.8` can be
-ignored by a newer local install, so check `nextflow -version`, or use the release itself:
+Cirro runs Nextflow 25.10.8, so test with that exact version. A newer local install can ignore `NXF_VER=25.10.8`, so check `nextflow -version` or use the release itself:
 
 ```bash
 curl -fL -o nextflow-25.10.8 https://github.com/nextflow-io/nextflow/releases/download/v25.10.8/nextflow-25.10.8-dist
 chmod +x nextflow-25.10.8 && ./nextflow-25.10.8 run pipelines/<name>/main.nf ...
 ```
 
-25.10 treats a call to a script function inside a process directive (`label myFn(x) ? ...`) as an unknown
-directive; newer Nextflow accepts it. Inline the expression instead.
+Nextflow 25.10 treats a call to a script function inside a process directive (`label myFn(x) ? ...`) as an unknown directive, though newer versions accept it. Inline the expression instead.
 
 ## Viewers
 
-A pipeline's viewer is a static React site (`pipelines/<name>/viewer`) written to the dataset as
-`data/index.html`; Cirro opens it with **Visualize → Web Viewer**. The built `dist/` is committed.
+A pipeline's viewer is a static React site in `pipelines/<name>/viewer`, written to the dataset as `data/index.html`. Cirro opens it from the dataset with Visualize, then Web Viewer. The built `dist/` is committed.
 
-**Look:** every viewer uses [salk-ui](https://github.com/salk-airc/salk-ui) (`@salk-airc/ui`, the
-salk.sh sites' Tailwind theme and components) and the shared `salk-theme` light/dark cookie. Two files
-are copied into every viewer and must stay identical: `src/viewer-ui.tsx` (page, header with the theme
-button, stat row, status line) and `src/cirro.tsx` (below). Only charts and other custom pictures get
-their own CSS.
+Viewers and the portal use [salk-ui](https://github.com/salk-airc/salk-ui) (`@salk-airc/ui`) and the shared `salk-theme` light/dark cookie. Two files are copied into every viewer and must stay identical: `src/viewer-ui.tsx` (page, header with the theme button, stat row, status line) and `src/cirro.tsx`. Only charts and other custom pictures get their own CSS.
 
-**Building** needs read access to GitHub Packages, once: `gh auth refresh -s read:packages`, then
+Building needs read access to GitHub Packages. Run `gh auth refresh -s read:packages` once, then:
 
 ```bash
 cd pipelines/<name>/viewer
@@ -59,8 +44,26 @@ NODE_AUTH_TOKEN=$(gh auth token) npm ci
 npm run build
 ```
 
-**Inside Cirro** the page runs in an iframe sandboxed without `allow-downloads` or `allow-popups`, so
-download links and links that open a new tab do nothing. `cirro.tsx` handles that: `FileLink` is a
-normal download link outside Cirro and, inside it, names the file's path in the dataset so people can
-get it from the dataset's **Files** list; `saveImage` and `ImageDialog` show an image in the page to
-right-click and save. Add `?in-cirro` to a local viewer URL to see the Cirro behavior.
+Cirro shows the viewer in an iframe sandboxed without `allow-downloads` or `allow-popups`, so download links and links that open a new tab do nothing there. `cirro.tsx` works around this. Outside Cirro, `FileLink` is a normal download link; inside, it names the file's path so people can get it from the dataset's Files list. `saveImage` and `ImageDialog` show an image in the page to right-click and save. Add `?in-cirro` to a local viewer URL to see the Cirro behavior.
+
+## Portal
+
+The portal signs people in with Cirro (OAuth with PKCE) and needs only `VIEW_PROJECT` and `VIEW_DATASET` ([`portal/cirro-permissions.json`](portal/cirro-permissions.json)). The apps it lists are in [`portal/src/apps.ts`](portal/src/apps.ts). It deploys as the Cloudflare Worker `cirro-portal` on the Salk AIRC account.
+
+```bash
+cd portal
+NODE_AUTH_TOKEN=$(gh auth token) npm ci
+npm run dev       # needs VITE_CIRRO_CLIENT_ID in .env.development.local (see .env.example)
+npm run deploy    # build, then wrangler deploy to apps.salk.dev
+```
+
+## Ingest types
+
+Each JSON file in `process-definitions/` is one Cirro custom ingest type. The script does a dry run unless you pass `--apply`, and needs a Cirro tenant admin for tenant-wide types:
+
+```bash
+pip install cirro
+export CIRRO_BASE_URL=salk.cirro.bio
+python register_ingest_types.py            # validate and show the plan
+python register_ingest_types.py --apply    # create or update in Cirro
+```
