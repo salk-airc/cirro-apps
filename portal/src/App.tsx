@@ -13,6 +13,8 @@ type Loaded = { rows: Row[]; unreadable: string[] };
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const cirroLink = (d: Row) => `${config.url}/project/${d.projectId}/dataset/${d.id}`;
+// Cirro's Web Viewer page for the dataset; our pipelines write their viewer to data/index.html.
+const viewerLink = (d: Row) => `${cirroLink(d)}/render?page=${encodeURIComponent('data/index.html')}`;
 
 // Every completed dataset in every project the user belongs to. A project that refuses
 // (a 403 for this user) is named instead of failing the whole page.
@@ -177,7 +179,7 @@ function AppPage({ app, loaded, error, go }: { app: PortalApp; loaded: Loaded | 
       ) : (
         <>
           <p className="mt-6 text-sm text-muted-foreground">
-            Opens the dataset in Cirro. Choose <strong>Visualize</strong>, then <strong>Web Viewer</strong>, to see it.
+            Open shows the dataset in Cirro's web viewer. The dataset's name goes to its page in Cirro.
           </p>
           <Table className="mt-3">
             <TableHeader>
@@ -185,6 +187,7 @@ function AppPage({ app, loaded, error, go }: { app: PortalApp; loaded: Loaded | 
                 <TableHead>Dataset</TableHead>
                 <TableHead>Project</TableHead>
                 <TableHead>Created</TableHead>
+                <TableHead><span className="sr-only">Open</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -195,6 +198,9 @@ function AppPage({ app, loaded, error, go }: { app: PortalApp; loaded: Loaded | 
                   </TableCell>
                   <TableCell>{d.projectName}</TableCell>
                   <TableCell className="tabular-nums">{new Date(d.createdAt).toLocaleDateString()}</TableCell>
+                  <TableCell className="text-right">
+                    <a href={viewerLink(d)} className={buttonVariants({ variant: 'outline', size: 'sm' })}>Open</a>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
