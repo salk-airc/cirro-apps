@@ -1,0 +1,161 @@
+{
+  "ui": {},
+  "form": {
+    "type": "object",
+    "properties": {
+      "input": {
+        "type": "object",
+        "title": "Raw signal",
+        "properties": {
+          "pod5": {
+            "type": "string",
+            "title": "POD5 folder",
+            "format": "directory-path",
+            "description": "Folder of the run's raw signal files (.pod5, or .fast5), searched including subfolders."
+          }
+        },
+        "required": [
+          "pod5"
+        ]
+      },
+      "alignment": {
+        "type": "object",
+        "title": "Aligned reads",
+        "properties": {
+          "bam": {
+            "type": "string",
+            "title": "Aligned reads (BAM)",
+            "format": "file-path",
+            "pattern": "\\.bam$",
+            "description": "The reads aligned to the reference (the Dorado aligner or minimap2), as BAM."
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference genome (FASTA)",
+            "format": "file-path",
+            "pattern": "\\.(fa|fasta|fna)$",
+            "description": "The reference genome (FASTA, not gzipped) the reads were aligned to."
+          },
+          "min_quality": {
+            "type": "integer",
+            "title": "Minimum mapping quality",
+            "description": "Skip reads with a lower mapping quality (detect -q)",
+            "default": 20
+          },
+          "min_length": {
+            "type": "integer",
+            "title": "Minimum aligned length (bp)",
+            "description": "Skip reads with fewer aligned bases (detect -l, at least 100). Below 1000, calls get less accurate.",
+            "default": 1000
+          },
+          "detect_format": {
+            "type": "string",
+            "enum": [
+              "bam",
+              "detect"
+            ],
+            "title": "Output format",
+            "description": "bam writes a modified-base BAM that IGV and modkit read; detect writes DNAscent's text format.",
+            "default": "bam",
+            "enumNames": [
+              "Modified-base BAM",
+              "DNAscent text (.detect)"
+            ]
+          }
+        },
+        "required": [
+          "bam",
+          "reference"
+        ]
+      },
+      "forksense": {
+        "type": "object",
+        "title": "forkSense",
+        "properties": {
+          "forksense": {
+            "type": "boolean",
+            "title": "Run forkSense",
+            "description": "Also run forkSense on the calls to find analogue tracks, replication forks, origins and terminations.",
+            "default": false
+          }
+        },
+        "dependencies": {
+          "forksense": {
+            "oneOf": [
+              {
+                "properties": {
+                  "forksense": {
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "analogue_order": {
+                    "type": "string",
+                    "enum": [
+                      "BrdU,EdU",
+                      "EdU,BrdU"
+                    ],
+                    "title": "Pulse order",
+                    "description": "The order the analogues were pulsed in.",
+                    "default": "BrdU,EdU"
+                  },
+                  "mark_analogues": {
+                    "type": "boolean",
+                    "title": "BrdU and EdU tracks",
+                    "description": "Write BrdU and EdU tracks as bed files",
+                    "default": true
+                  },
+                  "mark_forks": {
+                    "type": "boolean",
+                    "title": "Forks",
+                    "description": "Write left and right moving forks as bed files",
+                    "default": true
+                  },
+                  "mark_origins": {
+                    "type": "boolean",
+                    "title": "Origins",
+                    "description": "Write replication origins as a bed file",
+                    "default": true
+                  },
+                  "mark_terminations": {
+                    "type": "boolean",
+                    "title": "Terminations",
+                    "description": "Write replication terminations as a bed file",
+                    "default": true
+                  },
+                  "make_signatures": {
+                    "type": "boolean",
+                    "title": "Stress signatures",
+                    "description": "Write replication stress signatures at forks as bed files",
+                    "default": false
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "forksense": {
+                    "enum": [
+                      false
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "advanced": {
+        "type": "object",
+        "title": "Advanced",
+        "properties": {
+          "gpu": {
+            "type": "boolean",
+            "title": "Use a GPU",
+            "description": "Run detect on a GPU (needs the project's GPU limit above 0). Off runs on 16 CPUs, many times slower.",
+            "default": true
+          }
+        }
+      }
+    }
+  }
+}
