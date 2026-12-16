@@ -1,0 +1,17 @@
+{
+  "pod5": "$.dataset.params.input.pod5",
+  "outdir": "$.dataset.dataPath",
+  "bam": "$.dataset.params.alignment.bam",
+  "reference": "$.dataset.params.alignment.reference",
+  "min_quality": "$.dataset.params.alignment.min_quality",
+  "min_length": "$.dataset.params.alignment.min_length",
+  "detect_format": "$.dataset.params.alignment.detect_format",
+  "forksense": "$.dataset.params.forksense.forksense",
+  "analogue_order": "$.dataset.params.forksense.analogue_order",
+  "mark_analogues": "$.dataset.params.forksense.mark_analogues",
+  "mark_forks": "$.dataset.params.forksense.mark_forks",
+  "mark_origins": "$.dataset.params.forksense.mark_origins",
+  "mark_terminations": "$.dataset.params.forksense.mark_terminations",
+  "make_signatures": "$.dataset.params.forksense.make_signatures",
+  "gpu": "$.dataset.params.advanced.gpu"
+}
