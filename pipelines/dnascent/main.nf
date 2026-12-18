@@ -25,7 +25,7 @@ params.mark_forks        = true
 params.mark_origins      = true
 params.mark_terminations = true
 params.make_signatures   = false
-params.image             = 'ghcr.io/salk-airc/dnascent:4.2.1-rust.7'
+params.image             = 'ghcr.io/salk-airc/dnascent:4.2.1-rust.10'
 
 def flag(v) { v.toString().toLowerCase() in ['true', '1', 'yes'] }
 
