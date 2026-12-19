@@ -1,6 +1,6 @@
 #!/usr/bin/env nextflow
 /*
- * dnascent-porec: the Dixon Lab's Pore-C and DNAscent steps (Tessa's poreC_processing.sh) for one
+ * dnascent-porec: the Dixon Lab's Pore-C and DNAscent steps (poreC_processing.sh) for one
  * sample, as a pipeline for Manticore. Steps run in the script's order; only INDEX (CPU) runs
  * beside BASECALL (GPU), since neither needs the other. One sample per run, so the two GPU steps
  * never share the job's GPU: run several samples as several jobs.
