@@ -1,0 +1,14 @@
+{
+  "outdir": "$.dataset.dataPath",
+  "sample": "$.dataset.params.input.sample",
+  "pod5": "$.dataset.params.input.pod5",
+  "dorado_model": "$.dataset.params.basecalling.dorado_model",
+  "split_motif": "$.dataset.params.splitting.split_motif",
+  "split_point": "$.dataset.params.splitting.split_point",
+  "min_fragment": "$.dataset.params.splitting.min_fragment",
+  "reference": "$.dataset.params.alignment.reference",
+  "regions": "$.dataset.params.alignment.regions",
+  "min_mapq": "$.dataset.params.alignment.min_mapq",
+  "min_quality": "$.dataset.params.detection.min_quality",
+  "min_length": "$.dataset.params.detection.min_length"
+}

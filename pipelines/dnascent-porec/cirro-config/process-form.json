@@ -1,0 +1,149 @@
+{
+  "ui": {},
+  "form": {
+    "type": "object",
+    "properties": {
+      "input": {
+        "type": "object",
+        "title": "Sample",
+        "properties": {
+          "sample": {
+            "type": "string",
+            "title": "Sample name",
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "description": "Names the output files. Letters, digits, _ . and - only."
+          },
+          "pod5": {
+            "type": "string",
+            "title": "POD5 folder",
+            "format": "directory-path",
+            "description": "Folder of one sample's raw signal files (.pod5)."
+          }
+        },
+        "required": [
+          "sample",
+          "pod5"
+        ]
+      },
+      "basecalling": {
+        "type": "object",
+        "title": "Basecalling",
+        "properties": {
+          "dorado_model": {
+            "type": "string",
+            "title": "Dorado model",
+            "enum": [
+              "fast",
+              "hac",
+              "sup"
+            ],
+            "enumNames": [
+              "Fast",
+              "High accuracy (hac)",
+              "Super accuracy (sup)"
+            ],
+            "default": "hac",
+            "description": "More accurate models take longer. Dorado picks the newest model that fits the POD5 files."
+          }
+        },
+        "required": [
+          "dorado_model"
+        ]
+      },
+      "splitting": {
+        "type": "object",
+        "title": "Read splitting",
+        "properties": {
+          "split_motif": {
+            "type": "string",
+            "title": "Restriction site",
+            "pattern": "^[ACGT]+$",
+            "default": "CATG",
+            "description": "The restriction enzyme's site, for example CATG for NlaIII or GATC for DpnII."
+          },
+          "split_point": {
+            "type": "string",
+            "title": "Cut",
+            "enum": [
+              "after",
+              "before"
+            ],
+            "enumNames": [
+              "After the site",
+              "Before the site"
+            ],
+            "default": "after",
+            "description": "Which side of the site to cut on. NlaIII cuts after CATG, DpnII before GATC."
+          },
+          "min_fragment": {
+            "type": "integer",
+            "title": "Minimum piece length (bp)",
+            "description": "Drop shorter pieces.",
+            "default": 20,
+            "minimum": 1
+          }
+        },
+        "required": [
+          "split_motif",
+          "split_point",
+          "min_fragment"
+        ]
+      },
+      "alignment": {
+        "type": "object",
+        "title": "Alignment",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "title": "Reference genome (FASTA)",
+            "format": "file-path",
+            "pattern": "\\.(fa|fasta|fna)$",
+            "description": "The genome to align to (FASTA, not gzipped)."
+          },
+          "regions": {
+            "type": "string",
+            "title": "Regions to keep (BED)",
+            "format": "file-path",
+            "pattern": "\\.bed$",
+            "description": "Keep only reads in these regions, for example to drop decoy chromosomes. Empty keeps the whole genome."
+          },
+          "min_mapq": {
+            "type": "integer",
+            "title": "Minimum mapping quality",
+            "description": "Drop reads with a lower mapping quality.",
+            "default": 30,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "reference",
+          "min_mapq"
+        ]
+      },
+      "detection": {
+        "type": "object",
+        "title": "BrdU and EdU detection",
+        "properties": {
+          "min_quality": {
+            "type": "integer",
+            "title": "Minimum mapping quality",
+            "description": "Skip reads with a lower mapping quality (detect -q).",
+            "default": 30,
+            "minimum": 0
+          },
+          "min_length": {
+            "type": "integer",
+            "title": "Minimum aligned length (bp)",
+            "description": "Skip reads with fewer aligned bases (detect -l, at least 100). Below 1000, calls get less accurate.",
+            "default": 100,
+            "minimum": 100
+          }
+        },
+        "required": [
+          "min_quality",
+          "min_length"
+        ]
+      }
+    }
+  }
+}

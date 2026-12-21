@@ -12,6 +12,7 @@ Pipelines, workspace images and a portal that Salk AIRC builds for [Cirro](https
 | [`pipelines/cellgemma`](pipelines/cellgemma) | Control cells (.h5ad) and drugs, CRISPR knockdowns or cytokines to predicted expression changes ([CellGemma](https://huggingface.co/google/cellgemma-e4b)), with a gene and heatmap viewer. GPU |
 | [`pipelines/ddalab`](pipelines/ddalab) | EEG/iEEG recordings to Delay Differential Analysis ([DDALAB](https://github.com/sdraeger/DDALAB)), with a channel by time heatmap viewer |
 | [`pipelines/dnascent`](pipelines/dnascent) | Nanopore POD5 files and aligned reads to BrdU and EdU calls per read ([DNAscent](https://github.com/salk-airc/DNAscent)), with optional forks, origins and terminations. GPU or CPU |
+| [`pipelines/dnascent-porec`](pipelines/dnascent-porec) | Pore-C POD5 files to BrdU and EdU calls: basecalling (Dorado), splitting at the restriction site, alignment and [DNAscent](https://github.com/salk-airc/DNAscent). GPU |
 | [`workspaces/sleap`](workspaces/sleap) | The SLEAP desktop app in the browser (noVNC) for labeling and proofreading. CI publishes it as `ghcr.io/salk-airc/sleap-workspace` |
 | [`portal`](portal) | [apps.salk.dev](https://apps.salk.dev): lists these apps and each signed-in user's datasets for them |
 | [`process-definitions`](process-definitions) | Cirro ingest data types (DDA time series, SLEAP files), registered with `register_ingest_types.py` |
