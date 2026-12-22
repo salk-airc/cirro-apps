@@ -9,7 +9,7 @@ terminations.
 
 | Step | Runs on | Does |
 |---|---|---|
-| `DETECT` | 1 GPU and 16 CPUs (`gpu`, default on), or 16 CPUs | `DNAscent index` on the POD5 folder, then `DNAscent detect` |
+| `DETECT` | 1 GPU and 8 CPUs (`gpu`, default on), or 16 CPUs | `DNAscent index` on the POD5 folder, then `DNAscent detect` |
 | `FORKSENSE` | 8 CPUs, only with `forksense` on | `DNAscent forkSense` on the calls, plus the bed files picked |
 
 Both use `ghcr.io/salk-airc/dnascent`. The image has no CUDA of its own; on a GPU it uses the
