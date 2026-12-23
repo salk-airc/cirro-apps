@@ -11,7 +11,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@salk-airc/ui": "0.1.9",
+    "@salk-airc/ui": "0.1.10",
     "cn": "0.4.0",
     "lucide-react": "1.55.0",
     "react": "19.3.1",
