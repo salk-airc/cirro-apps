@@ -32,7 +32,7 @@ params.min_length    = 100       // DNAscent detect -l
 params.dorado_image  = 'ontresearch/dorado:sha9809639e07a927bcc0f584dadd5e59674cf59f3f'
 params.samtools_image = 'quay.io/biocontainers/samtools:1.25--h9dcdb79_0'
 params.pysam_image   = 'quay.io/biocontainers/pysam:0.24.1--py313h4b224ce_0'
-params.dnascent_image = 'ghcr.io/salk-airc/dnascent:4.2.1-rust.11'
+params.dnascent_image = 'ghcr.io/salk-airc/dnascent:4.2.1-rust.12'
 
 process INDEX {
     tag "${params.sample}"
